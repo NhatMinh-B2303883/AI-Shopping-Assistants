@@ -1,7 +1,6 @@
 """Safely remove the eight catalog products with low-resolution source images.
 
-Default is DRY RUN. The script refuses to commit if any matched product has
-wishlist or interaction history rows, so the user can decide how to handle them.
+Default is DRY RUN. It displays the exact catalog products that would be removed.
 
 Run from repository root:
   docker compose exec -e PYTHONPATH=/app:/workspace backend python scripts/remove_lowres_catalog_products.py
@@ -55,8 +54,6 @@ def main() -> None:
                 .options(
                     selectinload(Product.images).selectinload(ProductImage.embeddings),
                     selectinload(Product.embeddings),
-                    selectinload(Product.wishlist_entries),
-                    selectinload(Product.interactions),
                 )
                 .order_by(Product.external_id)
             ).unique().all()
@@ -73,8 +70,7 @@ def main() -> None:
         print(f"Missing IDs: {sorted(missing_ids) if missing_ids else 'none'}")
         print("=" * 72)
 
-        total_text = total_image = total_wishlist = total_interaction = 0
-        linked_rows_found = False
+        total_text = total_image = 0
         for product in products:
             text_count = sum(1 for e in product.embeddings if e.embedding_type == "text")
             image_count = sum(1 for e in product.embeddings if e.embedding_type == "image")
@@ -82,25 +78,15 @@ def main() -> None:
             # Count by ProductEmbedding to avoid double-counting.
             total_text += text_count
             total_image += image_count
-            wishlist_count = len(product.wishlist_entries)
-            interaction_count = len(product.interactions)
-            total_wishlist += wishlist_count
-            total_interaction += interaction_count
-            if wishlist_count or interaction_count:
-                linked_rows_found = True
-
             print(
                 f"{product.external_id} | {product.name} | "
                 f"images={len(product.images)} | text_embeddings={text_count} | "
-                f"image_embeddings={image_count} | wishlists={wishlist_count} | "
-                f"interactions={interaction_count}"
+                f"image_embeddings={image_count}"
             )
 
         print("-" * 72)
         print(f"Text embeddings scheduled for removal: {total_text}")
         print(f"Image embeddings scheduled for removal: {total_image}")
-        print(f"Wishlist rows linked: {total_wishlist}")
-        print(f"Interaction rows linked: {total_interaction}")
 
         if unexpected_ids:
             raise RuntimeError(f"Unexpected matched IDs: {sorted(unexpected_ids)}")
@@ -114,12 +100,6 @@ def main() -> None:
             print("\nDRY RUN complete; database unchanged.")
             print("Review the linked-row counts above before running with --apply.")
             return
-
-        if linked_rows_found:
-            raise RuntimeError(
-                "Deletion blocked because one or more target products have wishlist or interaction rows. "
-                "No changes committed. Decide how those user-related records should be handled first."
-            )
 
         for product in products:
             db.delete(product)

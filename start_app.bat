@@ -10,12 +10,12 @@ echo [1/3] Kiem tra va khoi dong Database + Backend (Docker)...
 docker compose up -d
 
 echo.
-echo [2/3] Cho Backend khoi dong hoan tat...
-timeout /t 5 /nobreak >nul
+echo [2/3] Kiem tra Backend khoi dong hoan tat va san sang...
+python scripts/check_backend_ready.py
 
 echo.
 echo [3/3] Mo trinh duyet va khoi chay Frontend tai http://localhost:3000 ...
-start http://localhost:3000
+start http://localhost:3000/?t=%random%
 
 for /f "tokens=*" %%i in ('powershell -NoProfile -Command "(Test-Connection -ComputerName (hostname) -Count 1).IPV4Address.IPAddressToString"') do set WIFI_IP=%%i
 if "%WIFI_IP%"=="" set WIFI_IP=127.0.0.1
@@ -31,5 +31,5 @@ echo ========================================================
 echo  Nhan Ctrl + C de dung may chu Frontend.
 echo.
 
-python -m http.server 3000 --directory frontend
+python scripts/serve_frontend.py
 pause

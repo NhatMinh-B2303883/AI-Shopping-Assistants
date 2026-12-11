@@ -110,12 +110,9 @@ def main() -> None:
             # These counts make linked data visible before deleting the product.
             image_count = len(product.images)
             embedding_count = len(product.embeddings)
-            wishlist_count = len(product.wishlist_entries)
-            interaction_count = len(product.interactions)
             print(
                 f"  - {product.name} | images={image_count}, "
-                f"embeddings={embedding_count}, wishlists={wishlist_count}, "
-                f"interactions={interaction_count}"
+                f"embeddings={embedding_count}"
             )
 
         demo_users = list(
@@ -158,8 +155,7 @@ def main() -> None:
             print("Review the matched products above before running with --apply.")
             return
 
-        # ORM cascade rules on Product remove its dependent images, embeddings,
-        # wishlist entries, and interaction records as configured by the models.
+        # ORM cascade rules on Product remove its dependent images and embeddings.
         for product in products:
             db.delete(product)
         db.flush()

@@ -38,8 +38,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--min-similarity",
         type=float,
-        default=0.70,
-        help="Cosine-similarity threshold (default: 0.70 for 70%).",
+        default=0.60,
+        help="Cosine-similarity threshold (default: 0.60 for 60%).",
     )
     args = parser.parse_args()
     if not 1 <= args.limit <= 100:
@@ -97,7 +97,7 @@ def main() -> None:
             print(f"Image URL: {result['image_url']}")
 
         if not results:
-            threshold_pct = (args.min_similarity or 0.70) * 100
+            threshold_pct = (args.min_similarity or 0.60) * 100
             print(f"\n⚠ No products met the similarity threshold (>= {threshold_pct:.1f}%).")
             print("  Possible causes:")
             print("  - The query image is out-of-domain (e.g. non-fashion, unsupported category).")

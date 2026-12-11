@@ -28,6 +28,15 @@ def create_application() -> FastAPI:
             name="catalog-images-web",
         )
 
+    # Thư mục ảnh tải lên từ Admin Dashboard
+    UPLOADS_DIR = Path("/app/uploads")
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    app.mount(
+        "/uploads",
+        StaticFiles(directory=str(UPLOADS_DIR)),
+        name="uploads",
+    )
+
     cors_origins = settings.cors_origins_list
     app.add_middleware(
         CORSMiddleware,

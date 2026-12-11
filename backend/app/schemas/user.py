@@ -13,4 +13,7 @@ class UserRead(BaseModel):
     name: str
     email: str
     role: UserRole
+    saved_buyer_name: str | None = None
+    saved_phone: str | None = None
+    saved_address: str | None = None
     created_at: datetime

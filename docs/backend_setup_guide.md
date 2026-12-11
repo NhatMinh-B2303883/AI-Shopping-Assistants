@@ -144,7 +144,7 @@ Sau khi chạy backend, bạn có thể xem chi tiết tất cả các endpoint,
 
 ### 3. API Base URL và Đính kèm Token
 * Tất cả API đều có tiền tố: `http://localhost:8000/api/v1`
-* Các API cá nhân như `/users/me/wishlist`, `/users/me/interactions`, `/auth/me` yêu cầu gắn header:
+* API cần xác thực như `/auth/me`, các thao tác quản trị sản phẩm/đơn hàng và `PUT /search/settings` yêu cầu gắn header:
   ```
   Authorization: Bearer <access_token>
   ```

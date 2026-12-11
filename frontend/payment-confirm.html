@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>EAST &amp; SOUL — Xác nhận Thanh toán QR</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --accent: #059669;
+      --danger: #dc2626;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: var(--ink);
+    }
+
+    .pay-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .pay-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 20px 24px;
+      text-align: center;
+    }
+
+    .pay-brand {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .pay-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .pay-body {
+      padding: 24px;
+    }
+
+    .amount-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .amount-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .amount-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 14px;
+    }
+
+    .info-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .info-key { color: var(--muted); }
+    .info-val { font-weight: 600; text-align: right; max-width: 60%; }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-confirm {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-cancel {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .status-box {
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    .status-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+    }
+
+    .status-icon.success { background: #dcfce7; color: #16a34a; }
+    .status-icon.error { background: #fee2e2; color: #dc2626; }
+
+    .status-heading { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .status-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+  <div class="pay-card">
+    <div class="pay-header">
+      <div class="pay-brand">EAST &amp; SOUL PAYMENT GATEWAY</div>
+      <div class="pay-title">Cổng Thanh Toán QR (Sandbox)</div>
+    </div>
+
+    <div class="pay-body">
+      <div id="loading-state" class="status-box">
+        <div class="status-desc">Đang tải thông tin giao dịch...</div>
+      </div>
+
+      <div id="pending-state" class="hidden">
+        <div class="amount-box">
+          <div class="amount-label">Số tiền thanh toán</div>
+          <div class="amount-value" id="pay-amount">0 đ</div>
+        </div>
+
+        <div class="info-row">
+          <span class="info-key">Mã đơn hàng</span>
+          <span class="info-val" id="pay-order-code">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Người nhận</span>
+          <span class="info-val" id="pay-buyer-name">--</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Số lượng</span>
+          <span class="info-val" id="pay-item-count">0 sản phẩm</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Phương thức</span>
+          <span class="info-val">Quét mã QR (Miễn phí)</span>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-confirm" id="btn-confirm-pay" onclick="confirmPayment()">
+            Xác nhận thanh toán
+          </button>
+          <button class="btn btn-cancel" id="btn-cancel-pay" onclick="cancelPayment()">
+            Hủy giao dịch
+          </button>
+        </div>
+      </div>
+
+      <div id="done-state" class="status-box hidden">
+        <div class="status-icon success">&#10003;</div>
+        <div class="status-heading" id="done-title">Thanh toán thành công!</div>
+        <div class="status-desc" id="done-desc">
+          Hóa đơn đã được ghi nhận vào hệ thống. Bạn có thể quay lại màn hình mua sắm trên máy tính.
+        </div>
+      </div>
+
+      <div id="error-state" class="status-box hidden">
+        <div class="status-icon error">!</div>
+        <div class="status-heading" id="err-title">Giao dịch không hợp lệ</div>
+        <div class="status-desc" id="err-desc">
+          Phiên thanh toán đã hết hạn, bị hủy hoặc không tồn tại. Không có hóa đơn nào được tạo.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session") || "";
+    const apiBase = params.get("api") || `${window.location.protocol}//${window.location.hostname}:8000`;
+    const API_PAY = `${apiBase}/api/v1/payments`;
+
+    function formatPrice(val) {
+      return new Intl.NumberFormat("vi-VN").format(Math.round(Number(val) || 0)) + " đ";
+    }
+
+    function showSection(id) {
+      ["loading-state", "pending-state", "done-state", "error-state"].forEach(sec => {
+        document.getElementById(sec).classList.toggle("hidden", sec !== id);
+      });
+    }
+
+    function notifyDesktop(status) {
+      try {
+        const ch = new BroadcastChannel("es_payment_channel");
+        ch.postMessage({ sessionId, status });
+        ch.close();
+      } catch (e) {}
+    }
+
+    async function loadSession() {
+      if (!sessionId) {
+        showSection("error-state");
+        return;
+      }
+      try {
+        const res = await fetch(`${API_PAY}/status/${encodeURIComponent(sessionId)}`);
+        const data = await res.json();
+        if (data.status === "pending") {
+          document.getElementById("pay-amount").textContent = formatPrice(data.total_amount);
+          document.getElementById("pay-order-code").textContent = data.order_code;
+          document.getElementById("pay-buyer-name").textContent = data.buyer_name;
+          document.getElementById("pay-item-count").textContent = `${data.item_count} sản phẩm`;
+          showSection("pending-state");
+        } else if (data.status === "paid") {
+          document.getElementById("done-desc").textContent = `Đơn hàng ${data.order_code} đã được thanh toán thành công.`;
+          showSection("done-state");
+        } else {
+          showSection("error-state");
+        }
+      } catch (err) {
+        document.getElementById("err-desc").textContent = "Không thể kết nối tới máy chủ thanh toán.";
+        showSection("error-state");
+      }
+    }
+
+    async function confirmPayment() {
+      const btn = document.getElementById("btn-confirm-pay");
+      btn.disabled = true;
+      btn.textContent = "Đang xử lý thanh toán...";
+      try {
+        const res = await fetch(`${API_PAY}/confirm/${encodeURIComponent(sessionId)}`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Không thể xác nhận thanh toán");
+        document.getElementById("done-desc").textContent =
+          `Mã hóa đơn ${data.order_code} (${formatPrice(data.total_amount)}) đã được xác nhận và lưu vào hệ thống.`;
+        notifyDesktop("paid");
+        showSection("done-state");
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Xác nhận thanh toán";
+        const message = err instanceof TypeError
+          ? `Không thể kết nối máy chủ thanh toán tại ${apiBase}. Hãy kiểm tra Backend FastAPI đang chạy ở cổng 8000.`
+          : err.message;
+        document.getElementById("err-title").textContent = "Chưa thể xác nhận thanh toán";
+        document.getElementById("err-desc").textContent = message;
+        showSection("error-state");
+      }
+    }
+
+    async function cancelPayment() {
+      try {
+        await fetch(`${API_PAY}/cancel/${encodeURIComponent(sessionId)}`, { method: "POST" });
+      } catch (e) {}
+      notifyDesktop("cancelled");
+      document.getElementById("err-title").textContent = "Đã hủy giao dịch";
+      document.getElementById("err-desc").textContent = "Bạn đã hủy thanh toán. Không có hóa đơn nào được tạo.";
+      showSection("error-state");
+    }
+
+    loadSession();
+  </script>
+</body>
+
+</html>

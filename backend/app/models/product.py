@@ -23,7 +23,6 @@ from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
     from app.models.category import Category
-    from app.models.user import InteractionHistory, Wishlist
 
 
 class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -101,17 +100,6 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="product",
         cascade="all, delete-orphan",
     )
-
-    wishlist_entries: Mapped[list[Wishlist]] = relationship(
-        back_populates="product",
-        cascade="all, delete-orphan",
-    )
-
-    interactions: Mapped[list[InteractionHistory]] = relationship(
-        back_populates="product",
-        cascade="all, delete-orphan",
-    )
-
 
 class ProductImage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "product_images"

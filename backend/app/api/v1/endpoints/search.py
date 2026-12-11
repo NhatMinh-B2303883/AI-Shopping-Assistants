@@ -32,7 +32,8 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.api.deps import DBSession
+from app.api.deps import AdminUser, DBSession
+from app.models.ai_search_settings import AiSearchSettings
 from app.models.product import Product, ProductEmbedding, ProductImage
 from app.models.category import Category
 from app.schemas.search import (
@@ -41,6 +42,7 @@ from app.schemas.search import (
     SearchResultItem,
     TextSearchResponse,
 )
+from app.schemas.ai_search_settings import AiSearchSettingsRead, AiSearchSettingsUpdate
 from app.service import ai
 
 router = APIRouter()
@@ -48,6 +50,51 @@ router = APIRouter()
 _ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 _MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 _DEFAULT_MODEL = ai.MODEL_ID
+_DEFAULT_MIN_SIMILARITY = 0.70
+_DEFAULT_MULTIMODAL_ALPHA = 0.50
+
+
+def _get_ai_settings(db: Session) -> AiSearchSettings | None:
+    return db.get(AiSearchSettings, 1)
+
+
+def _effective_min_similarity(db: Session, requested_value: float | None) -> float:
+    if requested_value is not None:
+        return requested_value
+    saved = _get_ai_settings(db)
+    return saved.min_similarity if saved else _DEFAULT_MIN_SIMILARITY
+
+
+def _effective_multimodal_alpha(db: Session, requested_value: float | None) -> float:
+    if requested_value is not None:
+        return requested_value
+    saved = _get_ai_settings(db)
+    return saved.multimodal_alpha if saved else _DEFAULT_MULTIMODAL_ALPHA
+
+
+@router.get("/settings", response_model=AiSearchSettingsRead, summary="Get global AI search settings")
+def get_ai_search_settings(db: DBSession) -> AiSearchSettingsRead:
+    saved = _get_ai_settings(db)
+    if saved:
+        return AiSearchSettingsRead.model_validate(saved)
+    return AiSearchSettingsRead(
+        min_similarity=_DEFAULT_MIN_SIMILARITY,
+        multimodal_alpha=_DEFAULT_MULTIMODAL_ALPHA,
+    )
+
+
+@router.put("/settings", response_model=AiSearchSettingsRead, summary="Update global AI search settings")
+def update_ai_search_settings(payload: AiSearchSettingsUpdate, db: DBSession, _: AdminUser) -> AiSearchSettings:
+    saved = _get_ai_settings(db)
+    if saved is None:
+        saved = AiSearchSettings(id=1, **payload.model_dump())
+        db.add(saved)
+    else:
+        saved.min_similarity = payload.min_similarity
+        saved.multimodal_alpha = payload.multimodal_alpha
+    db.commit()
+    db.refresh(saved)
+    return saved
 
 
 def _validate_image(upload: UploadFile) -> None:
@@ -177,9 +224,11 @@ def text_semantic_search(
     top_k: int = Query(default=10, ge=1, le=50, description="Number of results to return"),
     category_id: UUID | None = Query(default=None, description="Optional category filter"),
     gender: str | None = Query(default=None, description="Optional gender filter"),
+    color: str | None = Query(default=None, description="Optional color filter"),
     min_price: Decimal | None = Query(default=None, ge=0, description="Minimum price filter"),
     max_price: Decimal | None = Query(default=None, ge=0, description="Maximum price filter"),
     min_similarity: float | None = Query(default=None, ge=-1.0, le=1.0, description="Minimum cosine similarity threshold"),
+    sort: str | None = Query(default=None, pattern="^(price_asc|price_desc)?$", description="Optional sort order"),
 ) -> TextSearchResponse:
     from ai.search.semantic_search import normalize_search_query, semantic_search_products
 
@@ -193,9 +242,11 @@ def text_semantic_search(
         limit=top_k,
         category_id=category_id,
         gender=gender,
+        color=color,
         min_price=min_price,
         max_price=max_price,
-        min_similarity=min_similarity,
+        min_similarity=_effective_min_similarity(db, min_similarity),
+        sort=sort,
     )
 
     results = [
@@ -216,7 +267,9 @@ def text_semantic_search(
     return TextSearchResponse(
         query=q,
         inferred_category=query_info.get("category"),
-        inferred_color=query_info.get("color"),
+        inferred_color=color or query_info.get("color"),
+        inferred_brand=query_info.get("brand"),
+        is_in_scope=query_info.get("is_in_scope", True),
         results=results,
         top_k=top_k,
     )
@@ -239,7 +292,7 @@ async def image_search(
     gender: str | None = Query(default=None, description="Optional gender filter"),
     min_price: Decimal | None = Query(default=None, ge=0, description="Minimum price filter"),
     max_price: Decimal | None = Query(default=None, ge=0, description="Maximum price filter"),
-    min_similarity: float | None = Query(default=0.70, ge=-1.0, le=1.0, description="Minimum cosine similarity threshold (default: 0.70 for 70%)"),
+    min_similarity: float | None = Query(default=None, ge=0.0, le=1.0, description="Optional override of the global similarity threshold"),
 ) -> ImageSearchResponse:
     _validate_image(image)
     image_bytes = await _read_image(image)
@@ -256,7 +309,7 @@ async def image_search(
         gender=gender,
         min_price=min_price,
         max_price=max_price,
-        min_similarity=min_similarity,
+        min_similarity=_effective_min_similarity(db, min_similarity),
     )
 
     results = [
@@ -292,13 +345,14 @@ async def multimodal_search(
     db: DBSession,
     image: Annotated[UploadFile, File(description="Query image (jpeg / png / webp, max 10 MB)")],
     text_query: Annotated[str, Form(min_length=1, max_length=512, description="Text refinement, e.g. 'white color, for running'")],
-    top_k: int = Query(default=10, ge=1, le=50, description="Number of results to return"),
-    image_weight: float = Query(default=0.5, ge=0.0, le=1.0, description="Weight of the image embedding (0=text only, 1=image only)"),
+    top_k: int = Query(default=40, ge=1, le=100, description="Number of results to return"),
+    image_weight: float | None = Query(default=None, ge=0.0, le=1.0, description="Optional override of the global image-weight setting"),
     category_id: UUID | None = Query(default=None, description="Optional category filter"),
     gender: str | None = Query(default=None, description="Optional gender filter"),
+    color: str | None = Query(default=None, description="Optional color filter"),
     min_price: Decimal | None = Query(default=None, ge=0, description="Minimum price filter"),
     max_price: Decimal | None = Query(default=None, ge=0, description="Maximum price filter"),
-    min_similarity: float | None = Query(default=0.70, ge=-1.0, le=1.0, description="Minimum cosine similarity threshold (default: 0.70 for 70%)"),
+    min_similarity: float | None = Query(default=None, ge=0.0, le=1.0, description="Optional override of the global similarity threshold"),
 ) -> MultimodalSearchResponse:
     _validate_image(image)
     image_bytes = await _read_image(image)
@@ -306,18 +360,20 @@ async def multimodal_search(
     from ai.search.multimodal_search import multimodal_search_products
 
     encoder = _get_siglip2_encoder()
+    effective_image_weight = _effective_multimodal_alpha(db, image_weight)
     raw_results = multimodal_search_products(
         db=db,
         encoder=encoder,
         image_bytes=image_bytes,
         text_query=text_query,
         limit=top_k,
-        image_weight=image_weight,
+        image_weight=effective_image_weight,
         category_id=category_id,
         gender=gender,
+        color=color,
         min_price=min_price,
         max_price=max_price,
-        min_similarity=min_similarity,
+        min_similarity=_effective_min_similarity(db, min_similarity),
     )
 
     results = [
@@ -337,8 +393,8 @@ async def multimodal_search(
 
     return MultimodalSearchResponse(
         text_query=text_query,
-        image_weight=image_weight,
-        text_weight=round(1.0 - image_weight, 4),
+        image_weight=effective_image_weight,
+        text_weight=round(1.0 - effective_image_weight, 4),
         results=results,
         top_k=top_k,
     )

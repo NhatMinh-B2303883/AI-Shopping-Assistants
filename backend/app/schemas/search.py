@@ -34,6 +34,8 @@ class TextSearchResponse(BaseModel):
     query: str
     inferred_category: str | None = None
     inferred_color: str | None = None
+    inferred_brand: str | None = None
+    is_in_scope: bool = True
     results: list[SearchResultItem]
     top_k: int
 

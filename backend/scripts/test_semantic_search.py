@@ -42,8 +42,10 @@ def main() -> None:
     print(f"Normalized embedding query: {query_info['normalized_query']!r}")
     print(f"Inferred product type: {query_info['category'] or 'none'}")
     print(f"Inferred color: {query_info['color'] or 'none'}")
-    if query_info["unsupported_type"]:
-        print(f"Known out-of-scope type: {query_info['unsupported_type']!r}; returning no results.")
+    print(f"Inferred brand: {query_info.get('brand') or 'none'}")
+    print(f"Residual keywords: {query_info.get('keywords') or 'none'}")
+    if not query_info.get("is_in_scope", True):
+        print("Out-of-scope query (not related to Clothing, Shoes, or Store Brands); returning no results.")
         print("Results: 0")
         return
 

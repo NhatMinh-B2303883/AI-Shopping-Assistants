@@ -70,6 +70,11 @@ class ProductListResponse(BaseModel):
     offset: int
 
 
+class ProductOverviewMetrics(BaseModel):
+    total_products: int
+    vectorized_products: int
+
+
 class PriceRange(BaseModel):
     min: Decimal | None
     max: Decimal | None

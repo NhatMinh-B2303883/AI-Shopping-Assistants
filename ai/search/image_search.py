@@ -17,12 +17,12 @@ from typing import Any
 from uuid import UUID
 
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ai.embedding.siglip2_encoder import DEFAULT_MODEL_NAME, Siglip2Encoder
 
-DEFAULT_MIN_SIMILARITY: float = 0.70  # Ngưỡng tương đồng mặc định 70%
+DEFAULT_MIN_SIMILARITY: float = 0.60  # Ngưỡng tương đồng mặc định 60%
 from app.models.category import Category
 from app.models.product import Product, ProductEmbedding, ProductImage
 
@@ -105,13 +105,14 @@ def image_search_products(
 
     # Apply optional metadata filters.
     if category_id is not None:
-        stmt = stmt.where(Product.category_id == category_id)
+        cat_ids = select(Category.id).where(or_(Category.id == category_id, Category.parent_id == category_id))
+        stmt = stmt.where(Product.category_id.in_(cat_ids))
     if gender is not None:
         stmt = stmt.where(Product.gender.ilike(gender.strip()))
     if min_price is not None:
-        stmt = stmt.where(Product.price.is_not(None), Product.price >= min_price)
+        stmt = stmt.where(Product.price >= min_price)
     if max_price is not None:
-        stmt = stmt.where(Product.price.is_not(None), Product.price <= max_price)
+        stmt = stmt.where(Product.price <= max_price)
     if min_similarity is not None:
         stmt = stmt.where(distance_expr <= 1.0 - min_similarity)
 
