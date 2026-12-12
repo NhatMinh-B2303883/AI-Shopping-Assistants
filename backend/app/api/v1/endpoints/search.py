@@ -230,9 +230,11 @@ def text_semantic_search(
     min_similarity: float | None = Query(default=None, ge=-1.0, le=1.0, description="Minimum cosine similarity threshold"),
     sort: str | None = Query(default=None, pattern="^(price_asc|price_desc)?$", description="Optional sort order"),
 ) -> TextSearchResponse:
+    from ai.search.query_rules import parse_query
     from ai.search.semantic_search import normalize_search_query, semantic_search_products
 
     query_info = normalize_search_query(q)
+    parsed_rules = parse_query(q)
     encoder = _get_siglip2_encoder()
 
     raw_results = semantic_search_products(
@@ -264,12 +266,16 @@ def text_semantic_search(
         for r in raw_results
     ]
 
+    inferred_category = query_info.get("category")
+    if not inferred_category and len(parsed_rules.categories) == 1:
+        inferred_category = "Shoes" if parsed_rules.categories[0] == "giay" else "Clothing"
+
     return TextSearchResponse(
         query=q,
-        inferred_category=query_info.get("category"),
-        inferred_color=color or query_info.get("color"),
+        inferred_category=inferred_category,
+        inferred_color=color or query_info.get("color") or (parsed_rules.colors[0] if parsed_rules.colors else None),
         inferred_brand=query_info.get("brand"),
-        is_in_scope=query_info.get("is_in_scope", True),
+        is_in_scope=query_info.get("is_in_scope", True) and not parsed_rules.is_out_of_scope,
         results=results,
         top_k=top_k,
     )
@@ -327,6 +333,48 @@ async def image_search(
         for r in raw_results
     ]
 
+    return ImageSearchResponse(results=results, top_k=top_k)
+
+
+@router.get(
+    "/similar/{product_id}",
+    response_model=ImageSearchResponse,
+    summary="Similar Products by Product ID",
+    description="Find visually similar products using the product's stored SigLIP 2 image embedding.",
+)
+def similar_products(
+    product_id: UUID,
+    db: DBSession,
+    top_k: int = Query(default=20, ge=1, le=50, description="Number of results to return"),
+    min_similarity: float | None = Query(default=None, ge=0.0, le=1.0),
+) -> ImageSearchResponse:
+    product = db.get(Product, product_id)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    from ai.search.image_search import similar_products_by_product_id
+
+    threshold = min_similarity if min_similarity is not None else 0.50
+    raw_results = similar_products_by_product_id(
+        db=db,
+        product_id=product_id,
+        limit=top_k,
+        min_similarity=threshold,
+    )
+    results = [
+        SearchResultItem(
+            product_id=UUID(r["product_id"]),
+            name=r["name"],
+            description=None,
+            gender=r["gender"],
+            color=r["color"],
+            price=Decimal(r["price"]) if r["price"] is not None else None,
+            category_name=r["category"],
+            primary_image_url=r["image_url"],
+            score=max(0.0, min(1.0, float(r["similarity"]))),
+        )
+        for r in raw_results
+    ]
     return ImageSearchResponse(results=results, top_k=top_k)
 
 

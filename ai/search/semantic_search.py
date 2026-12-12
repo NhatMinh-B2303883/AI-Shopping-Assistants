@@ -19,6 +19,12 @@ from app.models.category import Category
 from app.models.product import Product, ProductEmbedding
 
 from ai.search.query_normalization import _COLOR_FILTER_PATTERNS, normalize_search_query
+from ai.search.query_rules import (
+    COLOR_DB_PATTERNS,
+    SUBTYPE_DB_PATTERNS,
+    embedding_text,
+    parse_query,
+)
 
 
 def semantic_search_products(
@@ -48,11 +54,14 @@ def semantic_search_products(
         raise ValueError("min_price cannot be greater than max_price.")
 
     query_info = normalize_search_query(query)
-    if not query_info.get("is_in_scope", True):
+    parsed_rules = parse_query(query)
+    if not query_info.get("is_in_scope", True) or parsed_rules.is_out_of_scope:
         return []
 
     normalized_query = query_info["normalized_query"] or query
-    query_vector = encoder.encode_texts([normalized_query])[0]
+    rule_embedding_text = embedding_text(parsed_rules, normalized_query)
+    encoder_query = rule_embedding_text if normalized_query == query else normalized_query
+    query_vector = encoder.encode_texts([encoder_query])[0]
     if len(query_vector) != 768:
         raise ValueError(f"Expected a 768-dimensional query vector, got {len(query_vector)}.")
 
@@ -73,7 +82,10 @@ def semantic_search_products(
         stmt = stmt.where(Product.category_id.in_(cat_ids))
 
     inferred_category = query_info["category"]
-    is_sandal_query = query_info.get("is_sandal_query", False)
+    is_sandal_query = query_info.get("is_sandal_query", False) or ("sandal" in parsed_rules.subtypes)
+
+    if inferred_category is None and len(parsed_rules.categories) == 1:
+        inferred_category = "Shoes" if parsed_rules.categories[0] == "giay" else "Clothing"
 
     if inferred_category is not None:
         if inferred_category == "Shoes" and not is_sandal_query:
@@ -140,10 +152,22 @@ def semantic_search_products(
 
     if gender is not None:
         stmt = stmt.where(Product.gender.ilike(gender.strip()))
-    if min_price is not None:
-        stmt = stmt.where(Product.price >= min_price)
-    if max_price is not None:
-        stmt = stmt.where(Product.price <= max_price)
+    elif parsed_rules.gender == "nam":
+        stmt = stmt.where(Product.gender.ilike("Men"))
+    elif parsed_rules.gender == "nu":
+        stmt = stmt.where(Product.gender.ilike("Women"))
+
+    effective_min_price = min_price if min_price is not None else (
+        Decimal(parsed_rules.price_min) if parsed_rules.price_min is not None else None
+    )
+    effective_max_price = max_price if max_price is not None else (
+        Decimal(parsed_rules.price_max) if parsed_rules.price_max is not None else None
+    )
+
+    if effective_min_price is not None:
+        stmt = stmt.where(Product.price >= effective_min_price)
+    if effective_max_price is not None:
+        stmt = stmt.where(Product.price <= effective_max_price)
     if min_similarity is not None:
         stmt = stmt.where(distance_expr <= 1.0 - min_similarity)
 
@@ -185,6 +209,34 @@ def semantic_search_products(
         order_clauses.append(distance_expr.asc())
         order_clauses.append(Product.name.asc())
     else:
+        # 6. Lọc mềm theo loại con (subtype) từ query_rules
+        if parsed_rules.subtypes:
+            subtype_patterns = [
+                pat
+                for sub in parsed_rules.subtypes
+                for pat in SUBTYPE_DB_PATTERNS.get(sub, ())
+            ]
+            if subtype_patterns:
+                sub_conds = [
+                    or_(
+                        Product.name.ilike(f"%{pat}%"),
+                        Product.category.has(Category.name.ilike(f"%{pat}%")),
+                    )
+                    for pat in subtype_patterns
+                ]
+                order_clauses.append(case((or_(*sub_conds), 0), else_=1).asc())
+
+        # 7. Lọc mềm theo màu sắc từ query_rules (khi chưa lọc cứng màu)
+        if not effective_color and parsed_rules.colors:
+            color_patterns = [
+                pat
+                for cname in parsed_rules.colors
+                for pat in COLOR_DB_PATTERNS.get(cname, ())
+            ]
+            if color_patterns:
+                col_conds = [Product.color.ilike(f"%{pat}%") for pat in color_patterns]
+                order_clauses.append(case((or_(*col_conds), 0), else_=1).asc())
+
         if keywords:
             kw_conditions = [Product.name.ilike(f"%{kw}%") for kw in keywords]
             kw_match = case(

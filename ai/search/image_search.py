@@ -38,6 +38,8 @@ def image_search_products(
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
     min_similarity: float | None = DEFAULT_MIN_SIMILARITY,
+    fallback_min_similarity: float | None = 0.45,
+    exclude_product_id: UUID | None = None,
     model_name: str = DEFAULT_MODEL_NAME,
 ) -> list[dict[str, Any]]:
     """Find visually similar products by encoding an uploaded image.
@@ -90,37 +92,80 @@ def image_search_products(
             f"Expected a 768-dimensional query vector, got {len(query_vector)}."
         )
 
-    # Build the pgvector cosine distance query on image embeddings.
-    distance_expr = ProductEmbedding.embedding.cosine_distance(query_vector)
-    stmt = (
-        select(Product, distance_expr.label("cosine_distance"))
-        .join(ProductEmbedding, ProductEmbedding.product_id == Product.id)
-        .options(joinedload(Product.category), selectinload(Product.images))
-        .where(
-            ProductEmbedding.embedding_type == "image",
-            ProductEmbedding.product_image_id.is_not(None),
-            ProductEmbedding.model_name == model_name,
-        )
+    return _query_similar_by_vector(
+        db=db,
+        query_vector=query_vector,
+        limit=limit,
+        category_id=category_id,
+        gender=gender,
+        min_price=min_price,
+        max_price=max_price,
+        min_similarity=min_similarity,
+        fallback_min_similarity=fallback_min_similarity,
+        exclude_product_id=exclude_product_id,
+        model_name=model_name,
     )
 
-    # Apply optional metadata filters.
-    if category_id is not None:
-        cat_ids = select(Category.id).where(or_(Category.id == category_id, Category.parent_id == category_id))
-        stmt = stmt.where(Product.category_id.in_(cat_ids))
-    if gender is not None:
-        stmt = stmt.where(Product.gender.ilike(gender.strip()))
-    if min_price is not None:
-        stmt = stmt.where(Product.price >= min_price)
-    if max_price is not None:
-        stmt = stmt.where(Product.price <= max_price)
-    if min_similarity is not None:
-        stmt = stmt.where(distance_expr <= 1.0 - min_similarity)
 
-    stmt = stmt.order_by(distance_expr.asc(), Product.name.asc()).limit(limit)
-    rows = db.execute(stmt).all()
+def _query_similar_by_vector(
+    db: Session,
+    query_vector: list[float],
+    *,
+    limit: int = 10,
+    category_id: UUID | None = None,
+    gender: str | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
+    min_similarity: float | None = DEFAULT_MIN_SIMILARITY,
+    fallback_min_similarity: float | None = 0.45,
+    exclude_product_id: UUID | None = None,
+    model_name: str = DEFAULT_MODEL_NAME,
+) -> list[dict[str, Any]]:
+    """Run pgvector cosine search on image embeddings with deduplication and fallback."""
+    def _run(threshold: float | None) -> list[tuple[Product, float]]:
+        distance_expr = ProductEmbedding.embedding.cosine_distance(query_vector)
+        stmt = (
+            select(Product, distance_expr.label("cosine_distance"))
+            .join(ProductEmbedding, ProductEmbedding.product_id == Product.id)
+            .options(joinedload(Product.category), selectinload(Product.images))
+            .where(
+                ProductEmbedding.embedding_type == "image",
+                ProductEmbedding.product_image_id.is_not(None),
+                ProductEmbedding.model_name == model_name,
+            )
+        )
+        if exclude_product_id is not None:
+            stmt = stmt.where(Product.id != exclude_product_id)
+        if category_id is not None:
+            cat_ids = select(Category.id).where(or_(Category.id == category_id, Category.parent_id == category_id))
+            stmt = stmt.where(Product.category_id.in_(cat_ids))
+        if gender is not None:
+            stmt = stmt.where(Product.gender.ilike(gender.strip()))
+        if min_price is not None:
+            stmt = stmt.where(Product.price >= min_price)
+        if max_price is not None:
+            stmt = stmt.where(Product.price <= max_price)
+        if threshold is not None:
+            stmt = stmt.where(distance_expr <= 1.0 - threshold)
 
+        fetch_limit = min(max(limit * 3, limit), 150)
+        stmt = stmt.order_by(distance_expr.asc(), Product.name.asc()).limit(fetch_limit)
+        return db.execute(stmt).all()
+
+    rows = _run(min_similarity)
+    if (
+        not rows
+        and fallback_min_similarity is not None
+        and (min_similarity is None or min_similarity > fallback_min_similarity)
+    ):
+        rows = _run(fallback_min_similarity)
+
+    seen_ids: set[UUID] = set()
     results: list[dict[str, Any]] = []
     for product, raw_distance in rows:
+        if product.id in seen_ids:
+            continue
+        seen_ids.add(product.id)
         distance = float(raw_distance)
         primary_image = next(
             (img for img in product.images if img.is_primary),
@@ -140,5 +185,42 @@ def image_search_products(
                 "similarity": 1.0 - distance,
             }
         )
+        if len(results) >= limit:
+            break
 
     return results
+
+
+def similar_products_by_product_id(
+    db: Session,
+    product_id: UUID,
+    *,
+    limit: int = 12,
+    min_similarity: float | None = 0.45,
+    model_name: str = DEFAULT_MODEL_NAME,
+) -> list[dict[str, Any]]:
+    """Find visually similar products using the target product's stored image embedding."""
+    emb_row = db.scalar(
+        select(ProductEmbedding)
+        .join(ProductImage, ProductImage.id == ProductEmbedding.product_image_id)
+        .where(
+            ProductEmbedding.product_id == product_id,
+            ProductEmbedding.embedding_type == "image",
+            ProductEmbedding.model_name == model_name,
+        )
+        .order_by(ProductImage.is_primary.desc())
+        .limit(1)
+    )
+    if emb_row is None or emb_row.embedding is None:
+        return []
+
+    query_vector = [float(v) for v in emb_row.embedding]
+    return _query_similar_by_vector(
+        db=db,
+        query_vector=query_vector,
+        limit=limit,
+        min_similarity=min_similarity,
+        fallback_min_similarity=0.30,
+        exclude_product_id=product_id,
+        model_name=model_name,
+    )
