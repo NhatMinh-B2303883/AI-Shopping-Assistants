@@ -28,6 +28,7 @@ class ProductCreate(BaseModel):
     gender: str | None = Field(default=None, max_length=30)
     color: str | None = Field(default=None, max_length=50)
     price: Decimal | None = None
+    stock_quantity: int = Field(default=20, ge=0)
     external_id: str | None = Field(default=None, max_length=64)
     canonical_text: str | None = None
     images: list[ProductImageCreate] = Field(default_factory=list)
@@ -40,6 +41,7 @@ class ProductUpdate(BaseModel):
     gender: str | None = Field(default=None, max_length=30)
     color: str | None = Field(default=None, max_length=50)
     price: Decimal | None = None
+    stock_quantity: int | None = Field(default=None, ge=0)
     external_id: str | None = Field(default=None, max_length=64)
     canonical_text: str | None = None
     images: list[ProductImageCreate] | None = None
@@ -56,6 +58,7 @@ class ProductRead(BaseModel):
     gender: str | None
     color: str | None
     price: Decimal | None
+    stock_quantity: int = 0
     external_id: str | None = None
     canonical_text: str | None = None
     created_at: datetime

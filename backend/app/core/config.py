@@ -14,6 +14,13 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     cors_origins: str = "http://localhost:3000"
 
+    # SePay Payment Gateway
+    sepay_env: str = "sandbox"
+    sepay_merchant_id: str = ""
+    sepay_secret_key: str = ""
+    sepay_ipn_secret_key: str = ""
+    public_base_url: str = "http://localhost:3000"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

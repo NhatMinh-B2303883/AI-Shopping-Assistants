@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
+from app.api.v1.endpoints.payments import ipn_router as sepay_ipn_router
 from app.api.v1.router import api_router
 from app.core.config import settings
 
@@ -48,6 +49,7 @@ def create_application() -> FastAPI:
     )
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    app.include_router(sepay_ipn_router, prefix="/payment", tags=["sepay ipn"])
 
     @app.get("/health", tags=["health"])
     def health_check() -> dict[str, str]:

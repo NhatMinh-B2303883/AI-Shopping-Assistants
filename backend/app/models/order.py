@@ -39,8 +39,12 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     payment_method: Mapped[str] = mapped_column(String(30), default="QR_MOCK", nullable=False)
     payment_session_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    payment_status: Mapped[str] = mapped_column(String(30), default="PENDING", nullable=False, index=True)
+    invoice_number: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
+    sepay_transaction_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    stock_deducted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="PAID", nullable=False, index=True)
-    paid_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancel_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 

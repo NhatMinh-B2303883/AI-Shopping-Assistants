@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>SePay Sandbox Checkout Demo (INV-1797087548)</title>
+</head>
+<body>
+  <p>Đang chuyển hướng tới cổng thanh toán SePay Sandbox (10,000 VND)...</p>
+  <form id="sepay-demo-form" action="https://pay-sandbox.sepay.vn/v1/checkout/init" method="POST">
+    <input type="hidden" name="merchant" value="SP-TEST-NP36B28B" />
+    <input type="hidden" name="operation" value="PURCHASE" />
+    <input type="hidden" name="payment_method" value="BANK_TRANSFER" />
+    <input type="hidden" name="order_amount" value="10000" />
+    <input type="hidden" name="currency" value="VND" />
+    <input type="hidden" name="order_invoice_number" value="INV-1797087548" />
+    <input type="hidden" name="order_description" value="Thanh toan don hang INV-1797087548" />
+    <input type="hidden" name="success_url" value="http://localhost:3000/?sepay=success&amp;invoice=INV-1797087548" />
+    <input type="hidden" name="error_url" value="http://localhost:3000/?sepay=error&amp;invoice=INV-1797087548" />
+    <input type="hidden" name="cancel_url" value="http://localhost:3000/?sepay=cancel&amp;invoice=INV-1797087548" />
+    <input type="hidden" name="signature" value="25G9RzxUu/EPE7nP4swHPKWG5c3e7BRVZBO4c8wY/Xg=" />
+    <button type="submit">Thanh toán ngay qua SePay Sandbox</button>
+  </form>
+  <script>
+    document.getElementById("sepay-demo-form").submit();
+  </script>
+</body>
+</html>

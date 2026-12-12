@@ -10,11 +10,11 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>EAST &amp; SOUL — Thời Trang Nam Tối Giản &amp; Trợ Lý AI</title>
+  <title>EAST &amp; SOUL — Thời Trang Nam Tối Giản</title>
 
   <meta name="description"
 
-    content="EAST &amp; SOUL — Thương hiệu thời trang nam tối giản hiện đại. Tìm kiếm sản phẩm thông minh bằng văn bản, hình ảnh AI và quét mã QR.">
+    content="EAST &amp; SOUL — Thương hiệu thời trang nam tối giản hiện đại. Tìm kiếm sản phẩm thông minh bằng văn bản và hình ảnh.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -32,15 +32,11 @@
 
   <meta http-equiv="Expires" content="0">
 
-  <link rel="stylesheet" href="styles.css?v=20261209_v26">
+  <link rel="stylesheet" href="styles.css?v=20261212_v27">
 
-  <!-- QR Code generator (qrcodejs) -->
+  <!-- QR Code generator (qrcodejs - dùng cho QR thanh toán) -->
 
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-
-  <!-- jsQR library for live camera QR decoding -->
-
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
 </head>
 
@@ -115,40 +111,6 @@
               </svg>
 
               <span class="tooltip">Tìm bằng ảnh</span>
-
-            </button>
-
-
-
-            <!-- Nút quét mã QR ban đầu -->
-
-            <button class="tool-btn qr-btn" id="header-qr-btn" title="Quét mã QR sản phẩm"
-
-              aria-label="Quét mã QR sản phẩm" onclick="openQrScanModal()">
-
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-
-                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-
-                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-
-                <path d="M14 14h3v3h-3z"></path>
-
-                <path d="M20 14v3"></path>
-
-                <path d="M14 20h6"></path>
-
-                <circle cx="6.5" cy="6.5" r="1" fill="currentColor"></circle>
-
-                <circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle>
-
-                <circle cx="6.5" cy="17.5" r="1" fill="currentColor"></circle>
-
-              </svg>
-
-              <span class="tooltip">Quét mã QR</span>
 
             </button>
 
@@ -302,24 +264,6 @@
       <div class="quick-chips">
 
         <span class="chip-label">Thao tác nhanh:</span>
-
-        <button class="chip" onclick="openQrScanModal()">
-
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-
-            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-
-            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-
-            <path d="M14 14h7v7h-7z"></path>
-
-          </svg>
-
-          Quét mã QR sản phẩm
-
-        </button>
 
         <button class="chip" onclick="openImageSearchModal()">
 
@@ -676,10 +620,17 @@
       <div class="order-history-heading">
         <div>
           <p class="order-history-eyebrow">TÀI KHOẢN CỦA TÔI</p>
-          <h1 id="order-history-title">Lịch sử giao dịch</h1>
-          <p>Theo dõi hóa đơn, sản phẩm đã mua và trạng thái giao hàng của bạn.</p>
+          <h1 id="order-history-title">Đơn hàng của tôi</h1>
+          <p>Theo dõi trạng thái thanh toán, vận chuyển và hủy đơn trước khi bàn giao giao hàng.</p>
         </div>
         <button class="btn btn-outline" onclick="loadOrderHistoryPage()">Làm mới</button>
+      </div>
+      <div class="order-filter-bar" id="order-history-filters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+        <button type="button" class="chip active" data-order-filter="ALL" onclick="setOrderHistoryFilter('ALL')">Tất cả</button>
+        <button type="button" class="chip" data-order-filter="PENDING" onclick="setOrderHistoryFilter('PENDING')">Chờ thanh toán</button>
+        <button type="button" class="chip" data-order-filter="PAID" onclick="setOrderHistoryFilter('PAID')">Đã thanh toán</button>
+        <button type="button" class="chip" data-order-filter="SHIPPING" onclick="setOrderHistoryFilter('SHIPPING')">Đang vận chuyển</button>
+        <button type="button" class="chip" data-order-filter="CANCELLED" onclick="setOrderHistoryFilter('CANCELLED')">Đã hủy</button>
       </div>
       <div id="order-history-list" class="order-history-list" aria-live="polite"></div>
     </div>
@@ -744,8 +695,6 @@
 
           <li><a href="#" onclick="openImageSearchModal(); return false;">Tìm kiếm bằng hình ảnh</a></li>
 
-          <li><a href="#" onclick="openQrScanModal(); return false;">Quét mã QR</a></li>
-
           <li><a href="#" onclick="filterCategory('all'); return false;">Sản phẩm nổi bật</a></li>
 
         </ul>
@@ -789,274 +738,6 @@
     </div>
 
   </footer>
-
-
-
-  <!-- ============================================== -->
-
-  <!-- MODAL: QUÉT MÃ QR (QR CODE SCANNER MODAL)     -->
-
-  <!-- ============================================== -->
-
-  <div class="overlay hidden" id="modal-qr-scan" onclick="if(event.target===this) closeQrScanModal()">
-
-    <div class="modal qr-modal">
-
-      <button class="close-btn" onclick="closeQrScanModal()" aria-label="Đóng">&times;</button>
-
-
-
-      <div class="modal-header">
-
-        <div class="modal-icon-badge">
-
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-
-            <line x1="12" y1="18" x2="12.01" y2="18"></line>
-
-          </svg>
-
-        </div>
-
-        <div>
-
-          <h2>Chụp ảnh bằng điện thoại</h2>
-
-        </div>
-
-      </div>
-
-
-
-      <!-- Tab Switcher: Phone Camera / Tải ảnh -->
-
-      <div class="qr-tabs">
-
-        <button class="qr-tab active" id="qr-tab-phone" onclick="switchQrMode('phone')">
-
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-
-            <line x1="12" y1="18" x2="12.01" y2="18"></line>
-
-          </svg>
-
-          Chụp bằng điện thoại
-
-        </button>
-
-        <button class="qr-tab" id="qr-tab-upload" onclick="switchQrMode('upload')">
-
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-
-            <polyline points="17 8 12 3 7 8"></polyline>
-
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-
-          </svg>
-
-          Tải ảnh từ máy
-
-        </button>
-
-      </div>
-
-
-
-      <!-- ── TAB 1: PHONE CAMERA VIA QR ── -->
-
-      <div id="qr-phone-view">
-
-
-
-        <!-- State A: Waiting — show session QR -->
-
-        <div id="qr-phone-waiting">
-
-          <div class="phone-qr-instruction">
-
-            <div class="instruction-steps">
-
-              <div class="step">
-
-                <div class="step-num">1</div><span>Mở camera điện thoại</span>
-
-              </div>
-
-              <div class="step-arrow">→</div>
-
-              <div class="step">
-
-                <div class="step-num">2</div><span>Quét mã QR bên dưới</span>
-
-              </div>
-
-              <div class="step-arrow">→</div>
-
-              <div class="step">
-
-                <div class="step-num">3</div><span>Chụp ảnh &amp; gửi lên</span>
-
-              </div>
-
-            </div>
-
-          </div>
-
-
-
-          <div class="session-qr-box">
-
-            <div class="session-qr-wrap">
-
-              <div id="session-qr-render"></div>
-
-            </div>
-
-            <div class="session-qr-meta">
-
-              <div class="session-id-display" id="session-id-display">ID: —</div>
-
-              <div class="wifi-ip-setting" style="margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.78rem; color: #94a3b8;">
-
-                <span>IP Wi-Fi:</span>
-
-                <input type="text" id="wifi-ip-input" style="width: 125px; padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: #fff; font-size: 0.78rem; font-family: monospace; text-align: center;" value="10.13.145.198" onchange="updateLanIp(this.value)">
-
-                <button type="button" class="btn btn-sm btn-ghost" style="padding: 2px 7px; font-size: 0.75rem;" onclick="updateLanIp(document.getElementById('wifi-ip-input').value)">Lưu</button>
-
-              </div>
-
-            </div>
-
-          </div>
-
-
-
-          <div class="phone-link-fallback" style="margin-top:12px; display: flex; flex-direction: column; gap: 8px; align-items: center;">
-
-            <button class="btn btn-sm btn-outline" onclick="copyMobileUrl()" style="font-size: 0.8rem; width: 100%; max-width: 280px;">
-
-              📋 Sao chép link mở trên điện thoại
-
-            </button>
-
-            <div style="font-size: 0.75rem; color: #94a3b8;">
-
-              Hoặc <button class="btn btn-sm btn-ghost" onclick="openMobileCameraLocal()" style="font-size: 0.75rem; text-decoration: underline; padding: 0;">mở trực tiếp camera trên máy tính</button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-
-
-
-        <!-- State B: Photo received from phone -->
-
-        <div id="qr-phone-received" class="hidden">
-
-          <div class="received-header">
-
-            <div class="received-badge">
-
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-
-                <polyline points="20 6 9 17 4 12"></polyline>
-
-              </svg>
-
-              Ảnh nhận từ điện thoại
-
-            </div>
-
-          </div>
-
-          <div class="received-img-wrap"
-
-            style="min-height: 180px; max-height: 280px; display: flex; align-items: center; justify-content: center; background: #0f172a; position: relative; border-radius: 12px; overflow: hidden; margin-bottom: 14px;">
-
-            <img id="received-phone-img" src="" alt="Ảnh nhận từ điện thoại"
-
-              style="max-height: 260px; max-width: 100%; object-fit: contain; display: block; border-radius: 8px;">
-
-            <div class="received-ai-badge" style="background: rgba(16, 185, 129, 0.95); color: #ffffff;"><span
-
-                class="pulse-dot" style="background: #ffffff;"></span> Đã nhận ảnh thành công</div>
-
-          </div>
-
-
-
-          <div class="received-actions">
-
-            <button class="btn btn-primary btn-block" onclick="applyPhotoSearch()">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-                <circle cx="11" cy="11" r="8"></circle>
-
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-
-              </svg>
-
-              Tìm sản phẩm tương đồng
-
-            </button>
-
-            <button class="btn btn-ghost btn-block" onclick="resetPhoneSession()">Chụp lại ảnh khác</button>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-
-      <!-- ── TAB 2: UPLOAD IMAGE ── -->
-
-      <div class="hidden" id="qr-upload-view">
-
-        <label class="dropzone" id="qr-dropzone">
-
-          <input type="file" accept="image/*" hidden id="qr-file-input" onchange="handleQrFileSelected(event)">
-
-          <div class="drop-icon">
-
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-
-              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
-
-              <path d="M12 12v9"></path>
-
-              <path d="m16 16-4-4-4 4"></path>
-
-            </svg>
-
-          </div>
-
-          <strong>Kéo thả hoặc bấm chọn ảnh sản phẩm</strong>
-
-          <small>JPG, PNG, WEBP — AI sẽ nhận diện và gợi ý sản phẩm tương đồng</small>
-
-        </label>
-
-      </div>
-
-    </div>
-
-  </div>
-
-  </div>
 
 
 
@@ -1194,17 +875,11 @@
 
 
 
-        <!-- Điều chỉnh trọng số ưu tiên linh hoạt cho mọi actor -->
+        <!-- Điều chỉnh trọng số ưu tiên -->
         <div class="ai-weight-slider-wrap" id="ai-weight-container">
           <div class="ai-weight-header">
             <span class="weight-title-label">Trọng số ưu tiên (Ảnh vs Chữ):</span>
             <span class="weight-value-pill" id="ai-weight-display">50% Ảnh — 50% Văn bản</span>
-          </div>
-
-          <!-- Thanh phân bổ tỷ lệ động -->
-          <div class="weight-balance-bar">
-            <div class="balance-fill-img" id="weight-bar-img" style="width: 50%;"></div>
-            <div class="balance-fill-txt" id="weight-bar-txt" style="width: 50%;"></div>
           </div>
 
           <!-- Slider tương tác mịn step 0.05 -->
@@ -1215,20 +890,20 @@
 
           <!-- Nhãn 2 cực -->
           <div class="weight-polar-labels">
-            <span>📷 Nghiêng về kiểu dáng Ảnh</span>
-            <span>📝 Nghiêng về mô tả Văn bản</span>
+            <span>Nghiêng về kiểu dáng Ảnh</span>
+            <span>Nghiêng về mô tả Văn bản</span>
           </div>
 
           <!-- Nút chọn nhanh (Quick Presets) -->
           <div class="weight-presets-row">
             <button type="button" class="btn-weight-preset" data-weight="0.7" onclick="setAiWeightPreset(0.7)">
-              📷 Ưu tiên Ảnh (70/30)
+              Ưu tiên Ảnh (70/30)
             </button>
             <button type="button" class="btn-weight-preset active" data-weight="0.5" onclick="setAiWeightPreset(0.5)">
-              ⚖️ Cân bằng (50/50)
+              Cân bằng (50/50)
             </button>
             <button type="button" class="btn-weight-preset" data-weight="0.3" onclick="setAiWeightPreset(0.3)">
-              📝 Ưu tiên Mô tả (30/70)
+              Ưu tiên Mô tả (30/70)
             </button>
           </div>
         </div>
@@ -1567,85 +1242,152 @@
 
   <!-- CHECKOUT & MOCK QR PAYMENT MODAL -->
   <div class="overlay hidden" id="checkout-modal" onclick="if(event.target===this) closeCheckoutModal()">
-    <div class="modal" style="max-width:560px;">
+    <div class="modal checkout-modal-card">
       <button class="close-btn" onclick="closeCheckoutModal()" aria-label="Đóng">&times;</button>
 
       <!-- Bước 1: Nhập & Xác nhận thông tin người mua -->
       <div id="checkout-step-info">
-        <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:4px;">Thông tin thanh toán</h3>
-        <p id="checkout-guest-note" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">
+        <h3 class="co-modal-title">Thông tin thanh toán</h3>
+        <p id="checkout-guest-note" class="co-modal-subtitle">
           Điền thông tin nhận hàng và xác nhận đơn trước khi quét mã QR thanh toán.
         </p>
 
         <form id="checkout-info-form" onsubmit="submitCheckoutBuyerInfo(event)">
-          <div style="display:grid; gap:12px; margin-bottom:16px;">
-            <div>
-              <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Họ và tên người nhận *</label>
-              <input type="text" id="co-buyer-name" required placeholder="Nguyễn Văn A"
-                style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.95rem;">
+          <div class="co-form-stack">
+            <div class="co-field">
+              <label for="co-buyer-name">Họ và tên người nhận *</label>
+              <input type="text" id="co-buyer-name" required placeholder="Nguyễn Văn A">
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <div>
-                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Số điện thoại *</label>
-                <input type="tel" id="co-buyer-phone" required placeholder="0901234567"
-                  style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.95rem;">
+
+            <div class="co-grid-2">
+              <div class="co-field">
+                <label for="co-buyer-phone">Số điện thoại *</label>
+                <input type="tel" id="co-buyer-phone" required placeholder="0901234567">
               </div>
-              <div>
-                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Email</label>
-                <input type="email" id="co-buyer-email" placeholder="email@example.com"
-                  style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.95rem;">
+              <div class="co-field">
+                <label for="co-buyer-email">Email</label>
+                <input type="email" id="co-buyer-email" placeholder="email@example.com">
               </div>
             </div>
-            <div>
-              <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Địa chỉ giao hàng *</label>
-              <input type="text" id="co-shipping-address" required placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP"
-                style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.95rem;">
+
+            <div class="co-field">
+              <label for="co-shipping-address">Địa chỉ chi tiết *</label>
+              <input type="text" id="co-shipping-address" required placeholder="Số nhà, tên đường, tòa nhà...">
             </div>
-            <div>
-              <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Ghi chú giao hàng</label>
-              <input type="text" id="co-note" placeholder="Ví dụ: Giao giờ hành chính..."
-                style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.95rem;">
+
+            <div class="co-grid-3">
+              <div class="co-field">
+                <label for="co-province">Tỉnh / Thành phố</label>
+                <select id="co-province" onchange="coUpdateAddressChoices()">
+                  <option value="">Chọn tỉnh / thành phố</option>
+                  <option>Cần Thơ</option>
+                  <option>Hồ Chí Minh</option>
+                  <option>Hà Nội</option>
+                  <option>Đà Nẵng</option>
+                  <option>An Giang</option>
+                  <option>Bình Dương</option>
+                  <option>Đồng Nai</option>
+                  <option>Hải Phòng</option>
+                  <option>Khánh Hòa</option>
+                  <option>Nghệ An</option>
+                  <option>Thừa Thiên Huế</option>
+                </select>
+              </div>
+              <div class="co-field">
+                <label for="co-district">Quận / Huyện</label>
+                <select id="co-district" onchange="coUpdateWardChoices()" disabled>
+                  <option value="">Chọn tỉnh / TP trước</option>
+                </select>
+              </div>
+              <div class="co-field">
+                <label for="co-ward">Phường / Xã</label>
+                <select id="co-ward" disabled>
+                  <option value="">Chọn quận / huyện trước</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="co-field">
+              <label for="co-note">Ghi chú giao hàng <span>(không bắt buộc)</span></label>
+              <input type="text" id="co-note" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao...">
+            </div>
+
+            <div class="co-payment-method-box">
+              <div class="co-pm-badge">SePay VietQR</div>
+              <div>
+                <strong>Thanh toán chuyển khoản QR (SePay)</strong>
+                <span>Hệ thống tự động xác nhận thanh toán và giữ tồn kho theo thời gian thực.</span>
+              </div>
             </div>
           </div>
 
-          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:16px;">
-            <div style="font-size:0.85rem; font-weight:700; margin-bottom:8px;">Tóm tắt đơn hàng</div>
-            <div id="co-order-summary-items" style="max-height:130px; overflow-y:auto; font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;"></div>
-            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1rem; border-top:1px solid var(--border); padding-top:8px;">
-              <span>Tổng thanh toán:</span>
-              <span id="co-summary-total" style="color:var(--ink);">0 đ</span>
+          <div class="co-summary-card">
+            <div class="co-summary-head">Tóm tắt đơn hàng</div>
+            <div id="co-order-summary-items" class="co-summary-items"></div>
+            <div class="co-summary-costs">
+              <div class="co-cost-row">
+                <span>Tạm tính</span>
+                <span id="co-summary-subtotal">0 đ</span>
+              </div>
+              <div class="co-cost-row co-discount-row hidden" id="co-summary-discount-row">
+                <span id="co-summary-discount-label">Giảm giá (Voucher)</span>
+                <span id="co-summary-discount" class="co-discount-val">-0 đ</span>
+              </div>
+              <div class="co-cost-row">
+                <span>Phí vận chuyển</span>
+                <span class="co-free-ship">Miễn phí</span>
+              </div>
+              <div class="co-cost-total">
+                <span>Tổng thanh toán:</span>
+                <strong id="co-summary-total">0 đ</strong>
+              </div>
             </div>
           </div>
 
-          <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <div class="co-guarantee">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Bảo mật thanh toán 100% · Đổi trả trong 60 ngày</span>
+          </div>
+
+          <div class="co-modal-actions">
             <button type="button" class="btn btn-outline" onclick="closeCheckoutModal()">Quay lại</button>
             <button type="submit" class="btn btn-primary" id="btn-co-confirm-info">Xác nhận &amp; Lấy mã QR</button>
           </div>
         </form>
       </div>
 
-      <!-- Bước 2: Hiển thị mã QR thanh toán -->
+      <!-- Bước 2: Thanh toán QR qua cổng SePay -->
       <div id="checkout-step-qr" class="hidden" style="text-align:center;">
-        <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:6px;">Quét mã QR để thanh toán</h3>
+        <div style="width:52px; height:52px; border-radius:14px; background:#eff6ff; color:#1d4ed8; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <path d="M14 14h3v3h-3z"></path>
+            <path d="M20 14v3"></path>
+            <path d="M14 20h6"></path>
+          </svg>
+        </div>
+        <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:6px;">Thanh toán chuyển khoản QR (SePay)</h3>
         <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
           Mã đơn: <strong id="co-qr-order-code">--</strong> · Số tiền: <strong id="co-qr-amount" style="color:#059669;">0 đ</strong>
         </p>
 
-        <div style="display:inline-block; padding:14px; background:#ffffff; border:1px solid var(--border); border-radius:14px; margin-bottom:14px;">
-          <div id="co-qr-code-box"></div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:16px; text-align:left; font-size:0.85rem; color:#334155;">
+          <div style="font-weight:600; color:#0f172a; margin-bottom:4px;">Đơn hàng đã được giữ chỗ tồn kho</div>
+          <div>Bấm nút bên dưới để chuyển sang cổng thanh toán SePay lấy mã VietQR chính xác theo số tiền và mã hóa đơn. Trạng thái đơn sẽ tự động cập nhật sau khi chuyển khoản.</div>
         </div>
 
-        <div id="co-qr-status-pill" style="font-size:0.85rem; font-weight:600; color:#b45309; background:#fef3c7; padding:8px 14px; border-radius:999px; display:inline-block; margin-bottom:14px;">
-          Đang chờ quét QR xác nhận thanh toán...
-        </div>
-
-        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">
-          Dùng điện thoại quét mã QR (cùng Wi-Fi LAN) hoặc mở trang xác nhận trực tiếp để kiểm thử:
+        <div id="co-qr-status-pill" style="font-size:0.85rem; font-weight:600; color:#b45309; background:#fef3c7; padding:8px 14px; border-radius:999px; display:inline-block; margin-bottom:16px;">
+          Đang chờ thanh toán qua SePay...
         </div>
 
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" onclick="openLocalQrPaymentPage()">Mở trang xác nhận QR</button>
-          <button type="button" class="btn btn-outline" onclick="closeCheckoutModal()">Hủy thanh toán</button>
+          <button type="button" class="btn btn-primary" id="btn-sepay-redirect" onclick="submitSepayCheckoutForm()">Thanh toán ngay qua SePay QR</button>
+          <button type="button" class="btn btn-outline" onclick="closeCheckoutModal()">Hủy đơn hàng</button>
         </div>
       </div>
 
@@ -1674,7 +1416,7 @@
 
   <script src="qrcode.min.js"></script>
 
-  <script src="app.js?v=20261209_v28"></script>
+  <script src="app.js?v=20261212_v29"></script>
 
 
   
@@ -1810,173 +1552,143 @@
            TAB 1: TỔNG QUAN HỆ THỐNG (SYSTEM OVERVIEW)
       ══════════════════════════════════════════════════════ -->
       <section id="admin-tab-overview" class="admin-tab-content">
-        <div class="admin-tab-intro">
-          <h2 class="admin-page-title">Tổng quan Hệ thống</h2>
-          <p class="admin-page-subtitle">Theo dõi trạng thái thời gian thực của dữ liệu sản phẩm, chỉ mục pgvector HNSW và mô hình SigLIP 2.</p>
+        <!-- Header & Period Filter -->
+        <div class="admin-tab-header-flex overview-header-bar">
+          <div>
+            <h2 class="admin-page-title">Tổng quan Kinh doanh</h2>
+            <p class="admin-page-subtitle" id="sales-report-period">Đang tải số liệu giao dịch...</p>
+          </div>
+          <div class="sales-period-filters">
+            <label>Từ tháng <input type="month" id="sales-start-month"></label>
+            <label>Đến tháng <input type="month" id="sales-end-month"></label>
+            <button class="btn-admin-primary btn-sm-apply" onclick="adminLoadSalesStatistics()">Áp dụng</button>
+          </div>
         </div>
 
-        <!-- Metric Cards Grid -->
-        <div class="admin-metrics-grid">
-          <!-- Card 1: Tổng SP -->
+        <!-- Tier 1: 4 Primary Business KPIs -->
+        <div class="admin-metrics-grid overview-kpi-grid">
+          <div class="metric-card kpi-highlight">
+            <div class="metric-header">
+              <span class="metric-label">DOANH THU TRONG KỲ</span>
+              <span class="metric-icon-wrap emerald">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              </span>
+            </div>
+            <div class="metric-value font-price" id="stat-month-revenue">—</div>
+            <div class="metric-footer">
+              <span class="metric-tag emerald" id="stat-year-revenue">Đã đồng bộ</span>
+              <span class="metric-sub">Đơn đã thanh toán / đang giao</span>
+            </div>
+          </div>
+
           <div class="metric-card">
             <div class="metric-header">
-              <span class="metric-label">TỔNG SỐ SẢN PHẨM</span>
+              <span class="metric-label">ĐƠN HÀNG HỢP LỆ</span>
               <span class="metric-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path></svg>
+              </span>
+            </div>
+            <div class="metric-value" id="stat-month-orders">—</div>
+            <div class="metric-footer">
+              <span class="metric-tag slate" id="stat-month-cancelled">Theo kỳ đã chọn</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">ĐƠN ĐÃ HỦY</span>
+              <span class="metric-icon-wrap rose">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+              </span>
+            </div>
+            <div class="metric-value" id="stat-year-orders">—</div>
+            <div class="metric-footer">
+              <span class="metric-sub">Không tính vào doanh thu</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">SẢN PHẨM CATALOG</span>
+              <span class="metric-icon-wrap">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
               </span>
             </div>
             <div class="metric-value" id="stat-total-products">—</div>
             <div class="metric-footer">
-              <span class="metric-tag emerald">100% Đầy đủ</span>
-              <span class="metric-sub">Đã định giá &amp; nhúng vector</span>
-            </div>
-          </div>
-
-          <!-- Card 2: Danh mục Áo -->
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label">DANH MỤC ÁO (CLOTHING)</span>
-              <span class="metric-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>
-              </span>
-            </div>
-            <div class="metric-value" id="stat-clothing-count">—</div>
-            <div class="metric-footer">
-              <span class="metric-tag slate" id="stat-clothing-percent">—% Catalog</span>
-              <span class="metric-sub">T-Shirt, Polo, Sweatshirt, Jacket</span>
-            </div>
-          </div>
-
-          <!-- Card 3: Danh mục Giày -->
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label">DANH MỤC GIÀY (SHOES)</span>
-              <span class="metric-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v-2.38C4 11.5 7 11 12 11s8 .5 8 2.62V16c0 1.1-.9 2-2 2H6a2 2 0 0 1-2-2z"></path></svg>
-              </span>
-            </div>
-            <div class="metric-value" id="stat-shoes-count">—</div>
-            <div class="metric-footer">
-              <span class="metric-tag slate" id="stat-shoes-percent">—% Catalog</span>
-              <span class="metric-sub">Casual, Sports Shoes, Sandals</span>
-            </div>
-          </div>
-
-          <!-- Card 4: AI Model SigLIP 2 -->
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label">MÔ HÌNH TRÍ TUỆ NHÂN TẠO</span>
-              <span class="metric-icon-wrap emerald">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 16 12 12 8"></polygon></svg>
-              </span>
-            </div>
-            <div class="metric-value font-mono">SigLIP 2</div>
-            <div class="metric-footer">
-              <span class="metric-tag emerald"><span class="admin-pulse-dot"></span> Đang chạy</span>
-              <span class="metric-sub">768-dim Vision-Language</span>
-            </div>
-          </div>
-
-          <!-- Card 5: pgvector HNSW Index -->
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label">CHỈ MỤC PGVECTOR HNSW</span>
-              <span class="metric-icon-wrap emerald">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"></rect><rect x="2" y="14" width="20" height="8" rx="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
-              </span>
-            </div>
-            <div class="metric-value font-mono" id="stat-vector-count">— / —</div>
-            <div class="metric-footer">
-              <span class="metric-tag emerald">100% Vectorized</span>
-              <span class="metric-sub">Cosine Distance (&lt;=&gt;)</span>
-            </div>
-          </div>
-
-          <!-- Card 6: Khoảng giá niêm yết -->
-          <div class="metric-card">
-            <div class="metric-header">
-              <span class="metric-label">KHOẢNG GIÁ NIÊM YẾT</span>
-              <span class="metric-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-              </span>
-            </div>
-            <div class="metric-value font-price" id="stat-price-range">150k – 3.090k</div>
-            <div class="metric-footer">
-              <span class="metric-tag slate">Trung bình: ~802.000 ₫</span>
-              <span class="metric-sub">Đồng bộ hoàn tất</span>
+              <span class="metric-tag slate" id="stat-price-range">—</span>
+              <span class="metric-sub">Áo: <strong id="stat-clothing-count">—</strong> · Giày: <strong id="stat-shoes-count">—</strong></span>
             </div>
           </div>
         </div>
 
-        <div class="admin-card-section sales-dashboard-section">
-          <div class="section-card-header">
-            <div>
-              <h3 class="section-card-title">Thống kê bán hàng</h3>
-              <p class="section-card-desc" id="sales-report-period">Đang tải số liệu giao dịch...</p>
+        <!-- Tier 2: 2-Column Analytical Workspace -->
+        <div class="overview-analytics-grid">
+          <!-- Left: Top Selling Products -->
+          <div class="admin-card-section overview-panel">
+            <div class="section-card-header">
+              <div>
+                <h3 class="section-card-title">Top Sản phẩm Bán chạy</h3>
+                <p class="section-card-desc">Xếp hạng theo số lượng bán và doanh thu trong kỳ.</p>
+              </div>
+              <button class="btn-tbl-action" onclick="adminShowTab('orders')">Xem đơn hàng</button>
             </div>
-            <div class="sales-period-filters">
-              <label>Từ tháng <input type="month" id="sales-start-month"></label>
-              <label>Đến tháng <input type="month" id="sales-end-month"></label>
-              <button class="btn-toolbar-reset" onclick="adminLoadSalesStatistics()">Xem thống kê</button>
-            </div>
-          </div>
-          <div class="sales-metrics-grid">
-            <div class="sales-metric-card"><span>Đơn hợp lệ trong kỳ</span><strong id="stat-month-orders">—</strong><small>Đã thanh toán / đang vận chuyển</small></div>
-            <div class="sales-metric-card"><span>Doanh thu trong kỳ</span><strong id="stat-month-revenue">—</strong><small>Không gồm đơn đã hủy</small></div>
-            <div class="sales-metric-card"><span>Đơn hủy trong kỳ</span><strong id="stat-year-orders">—</strong><small>Lưu kèm lý do khách cung cấp</small></div>
-            <div class="sales-metric-card"><span>Trạng thái báo cáo</span><strong id="stat-year-revenue">—</strong><small id="stat-month-cancelled">Chọn một tháng hoặc khoảng tháng</small></div>
-          </div>
-          <div class="sales-top-products">
-            <h4>Sản phẩm bán chạy trong kỳ</h4>
             <div id="admin-top-products" class="sales-top-products-list"></div>
           </div>
-          <div class="sales-cancelled-orders">
-            <h4>Phân bố lý do hủy đơn trong kỳ</h4>
-            <div id="admin-cancellation-reasons" class="sales-cancellation-reasons"></div>
-          </div>
-          <div class="sales-cancelled-orders">
-            <h4>Chi tiết đơn hàng đã hủy trong kỳ</h4>
-            <div id="admin-cancelled-orders" class="sales-cancelled-orders-list"></div>
-          </div>
-        </div>
 
-        <!-- Ratio Visualizer Bar -->
-        <div class="admin-card-section">
-          <div class="section-card-header">
-            <div>
-              <h3 class="section-card-title">Cơ cấu Phân bổ Danh mục</h3>
-              <p class="section-card-desc">Tỷ lệ tương quan giữa thời trang May mặc (Clothing) và Giày dép (Shoes).</p>
+          <!-- Right: Category Mix + Cancellation Insights -->
+          <div class="overview-right-stack">
+            <div class="admin-card-section overview-panel">
+              <div class="section-card-header">
+                <div>
+                  <h3 class="section-card-title">Cơ cấu Danh mục</h3>
+                  <p class="section-card-desc" id="stat-catalog-total">Tổng catalog: — items</p>
+                </div>
+              </div>
+              <div class="ratio-progress-bar">
+                <div class="ratio-fill clothing" id="stat-clothing-bar" style="width: 0%;"></div>
+                <div class="ratio-fill shoes" id="stat-shoes-bar" style="width: 0%;"></div>
+              </div>
+              <div class="ratio-legend">
+                <div class="legend-item"><span class="legend-dot clothing"></span><span id="stat-clothing-legend">Áo (Clothing): —</span></div>
+                <div class="legend-item"><span class="legend-dot shoes"></span><span id="stat-shoes-legend">Giày (Shoes): —</span></div>
+              </div>
             </div>
-            <div class="section-card-meta" id="stat-catalog-total">Tổng catalog: — items</div>
-          </div>
-          <div class="ratio-progress-bar">
-            <div class="ratio-fill clothing" id="stat-clothing-bar" style="width: 0%;"></div>
-            <div class="ratio-fill shoes" id="stat-shoes-bar" style="width: 0%;"></div>
-          </div>
-          <div class="ratio-legend">
-            <div class="legend-item"><span class="legend-dot clothing"></span><span id="stat-clothing-legend">Áo (Clothing): —</span></div>
-            <div class="legend-item"><span class="legend-dot shoes"></span><span id="stat-shoes-legend">Giày (Shoes): —</span></div>
+
+            <div class="admin-card-section overview-panel">
+              <div class="section-card-header">
+                <div>
+                  <h3 class="section-card-title">Phân tích Hủy đơn</h3>
+                  <p class="section-card-desc">Tỷ lệ nguyên nhân khách hủy trong kỳ.</p>
+                </div>
+              </div>
+              <div id="admin-cancellation-reasons" class="sales-cancellation-reasons"></div>
+              <details class="cancelled-orders-details">
+                <summary>Xem danh sách chi tiết đơn đã hủy</summary>
+                <div id="admin-cancelled-orders" class="sales-cancelled-orders-list"></div>
+              </details>
+            </div>
           </div>
         </div>
 
-        <!-- Quick Operations Panel -->
+        <!-- Tier 3: Quick Operations -->
         <div class="admin-quick-ops">
           <h3 class="section-card-title">Thao tác Nhanh</h3>
           <div class="quick-ops-grid">
             <button class="quick-op-card" onclick="adminShowTab('products')">
-              <div class="op-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path></svg></div>
+              <div class="op-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path></svg></div>
               <div class="op-title" id="admin-quick-product-title">Quản lý sản phẩm</div>
-              <div class="op-desc">Xem chi tiết, chỉnh sửa hoặc tạo mới sản phẩm trong kho.</div>
+              <div class="op-desc">Thêm, sửa, xóa sản phẩm và kiểm tra tồn kho.</div>
             </button>
             <button class="quick-op-card" onclick="adminShowTab('ai-engine')">
-              <div class="op-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
+              <div class="op-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></div>
               <div class="op-title">Cấu hình Tham số AI</div>
-              <div class="op-desc">Điều chỉnh min_similarity và tỷ lệ hòa trộn Multimodal Late Fusion.</div>
+              <div class="op-desc">Điều chỉnh ngưỡng tương đồng và Late Fusion.</div>
             </button>
             <button class="quick-op-card" onclick="adminPingBackend()">
-              <div class="op-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></div>
-              <div class="op-title">Kiểm tra Kết nối Hệ thống</div>
-              <div class="op-desc">Đo độ trễ phản hồi từ FastAPI và trạng thái pgvector.</div>
+              <div class="op-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></div>
+              <div class="op-title">Kiểm tra Hệ thống</div>
+              <div class="op-desc">Đo độ trễ API FastAPI và trạng thái pgvector.</div>
             </button>
           </div>
         </div>
@@ -2007,8 +1719,6 @@
           <div class="toolbar-filters">
             <select id="admin-filter-cat" onchange="adminOnFilterChange()">
               <option value="">Tất cả danh mục</option>
-              <option value="Clothing">Áo (Clothing)</option>
-              <option value="Shoes">Giày (Shoes)</option>
             </select>
 
             <select id="admin-filter-gender" onchange="adminOnFilterChange()">
@@ -2043,7 +1753,7 @@
                 <th style="width: 100px;">Giới tính</th>
                 <th style="width: 110px;">Màu sắc</th>
                 <th style="width: 130px; text-align: right;">Giá niêm yết</th>
-                <th style="width: 140px; text-align: center;">AI Vector</th>
+                <th style="width: 115px; text-align: center;">Tồn kho</th>
                 <th style="width: 140px; text-align: center;">Thao tác</th>
               </tr>
             </thead>
@@ -2085,21 +1795,32 @@
       <section id="admin-tab-orders" class="admin-tab-content hidden">
         <div class="admin-tab-header-flex">
           <div>
-            <h2 class="admin-page-title">Quản lý đơn hàng</h2>
-            <p class="admin-page-subtitle">Xác nhận bàn giao vận chuyển cho các đơn đã thanh toán. Đơn đang vận chuyển không thể bị người mua hủy hoặc trả hàng.</p>
+            <h2 class="admin-page-title">Quản lý đơn hàng &amp; Thanh toán</h2>
+            <p class="admin-page-subtitle">Theo dõi chi tiết thanh toán SePay, hóa đơn, khuyến mãi và trạng thái giao nhận.</p>
           </div>
-          <button class="btn-toolbar-reset" onclick="adminLoadOrders()">Làm mới</button>
+          <div class="admin-order-toolbar">
+            <input type="text" id="admin-order-search" placeholder="Tìm mã đơn, SĐT, tên khách, mã GD..." oninput="adminRenderFilteredOrders()">
+            <select id="admin-order-status-filter" onchange="adminRenderFilteredOrders()">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="PENDING">Chờ thanh toán</option>
+              <option value="PAID">Đã thanh toán</option>
+              <option value="SHIPPING">Đang vận chuyển</option>
+              <option value="CANCELLED">Đã hủy</option>
+            </select>
+            <button class="btn-toolbar-reset" onclick="adminLoadOrders()">Làm mới</button>
+          </div>
         </div>
+        <div class="admin-order-summary" id="admin-order-summary"></div>
         <div class="admin-table-container">
-          <table class="admin-data-table">
+          <table class="admin-data-table admin-orders-table">
             <thead>
               <tr>
-                <th>Mã hóa đơn</th>
-                <th>Khách hàng</th>
+                <th>Mã đơn &amp; Thời gian</th>
+                <th>Khách hàng &amp; Giao nhận</th>
                 <th>Sản phẩm</th>
-                <th style="text-align:right;">Tổng tiền</th>
+                <th>Thông tin thanh toán</th>
                 <th>Trạng thái</th>
-                <th>Lý do hủy / ghi chú</th>
+                <th>Ghi chú / Lý do hủy</th>
                 <th style="text-align:center;">Thao tác</th>
               </tr>
             </thead>
@@ -2262,7 +1983,12 @@
 
           <div class="form-group">
             <label>Giá niêm yết (VNĐ) *</label>
-            <input type="number" id="add-prod-price" min="0" step="10000" required placeholder="350000">
+            <input type="number" id="add-prod-price" min="0" step="1" required placeholder="350000">
+          </div>
+
+          <div class="form-group">
+            <label>Số lượng tồn kho *</label>
+            <input type="number" id="add-prod-stock" min="0" step="1" required value="20" placeholder="20">
           </div>
 
           <div class="form-group full-width">
@@ -2343,7 +2069,12 @@
 
           <div class="form-group">
             <label>Giá niêm yết (VNĐ) *</label>
-            <input type="number" id="edit-prod-price" min="0" step="10000" required>
+            <input type="number" id="edit-prod-price" min="0" step="1" required>
+          </div>
+
+          <div class="form-group">
+            <label>Số lượng tồn kho *</label>
+            <input type="number" id="edit-prod-stock" min="0" step="1" required>
           </div>
 
           <div class="form-group full-width">

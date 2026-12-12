@@ -80,8 +80,11 @@ class OrderRead(BaseModel):
     voucher_code: str | None
     total_amount: Decimal
     payment_method: str
+    payment_status: str = "PENDING"
+    invoice_number: str | None = None
+    sepay_transaction_id: str | None = None
     status: str
-    paid_at: datetime
+    paid_at: datetime | None
     cancelled_at: datetime | None
     cancel_reason: str | None
     created_at: datetime
@@ -122,3 +125,10 @@ class AdminSalesStatisticsRead(BaseModel):
     cancellation_reason_distribution: list[CancellationReasonStatisticRead]
     top_products: list[TopSellingProductRead]
     cancelled_order_details: list[OrderRead]
+
+
+class SePayCheckoutResponse(BaseModel):
+    action_url: str
+    fields: dict[str, str]
+    order_id: UUID
+    invoice_number: str

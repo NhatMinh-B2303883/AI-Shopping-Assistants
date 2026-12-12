@@ -79,6 +79,9 @@ def load_product_image(image_url: str) -> Image.Image | None:
     if url_str.startswith("/catalog-images/"):
         path = Path("/data/products/images") / Path(url_str).name
         return Image.open(path).convert("RGB") if path.is_file() else None
+    if url_str.startswith("/catalog-images-web/"):
+        path = Path("/data/products/images_web") / Path(url_str).name
+        return Image.open(path).convert("RGB") if path.is_file() else None
     if url_str.startswith(("http://", "https://")):
         request = urllib.request.Request(url_str, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(request, timeout=6) as response:
@@ -86,16 +89,29 @@ def load_product_image(image_url: str) -> Image.Image | None:
     return None
 
 
-def regenerate_product_embeddings(product: Product, db: DBSession) -> None:
-    """Replace all current SigLIP 2 vectors for a product in the same DB transaction.
+def regenerate_product_embeddings(
+    product: Product,
+    db: DBSession,
+    include_images: bool = True,
+) -> None:
+    """Replace SigLIP 2 vectors for a product in the same DB transaction.
 
-    Text is indexed once per product. Every current product image is indexed so
-    visual search stays synchronized after Admin changes images or metadata.
+    Text is indexed once per product. Image embeddings are regenerated when
+    images change (or on product creation).
     """
-    db.execute(delete(ProductEmbedding).where(ProductEmbedding.product_id == product.id))
-    db.flush()
-
     encoder = _get_siglip2_encoder()
+    if include_images:
+        db.execute(delete(ProductEmbedding).where(ProductEmbedding.product_id == product.id))
+        db.flush()
+    else:
+        db.execute(
+            delete(ProductEmbedding).where(
+                ProductEmbedding.product_id == product.id,
+                ProductEmbedding.embedding_type == "text",
+            )
+        )
+        db.flush()
+
     db.add(ProductEmbedding(
         product_id=product.id,
         product_image_id=None,
@@ -103,6 +119,9 @@ def regenerate_product_embeddings(product: Product, db: DBSession) -> None:
         embedding=encoder.encode_texts([product.canonical_text or product.name])[0],
         model_name=MODEL_NAME,
     ))
+
+    if not include_images:
+        return
 
     for product_image in product.images:
         image = load_product_image(product_image.image_url)
@@ -224,6 +243,7 @@ def create_product(payload: ProductCreate, db: DBSession, _: AdminUser) -> Produ
         gender=payload.gender,
         color=payload.color,
         price=payload.price,
+        stock_quantity=payload.stock_quantity,
         external_id=payload.external_id.strip() if payload.external_id else None,
         canonical_text=payload.canonical_text.strip() if payload.canonical_text else None,
     )
@@ -234,7 +254,7 @@ def create_product(payload: ProductCreate, db: DBSession, _: AdminUser) -> Produ
         category = db.get(Category, product.category_id) if product.category_id else None
         category_name = category.name if category else ""
         product.canonical_text = product.canonical_text or build_canonical_text(product, category_name)
-        regenerate_product_embeddings(product, db)
+        regenerate_product_embeddings(product, db, include_images=payload.images is not None)
         db.commit()
     except Exception as exc:
         db.rollback()
@@ -258,6 +278,7 @@ def update_product(product_id: UUID, payload: ProductUpdate, db: DBSession, _: A
         "gender",
         "color",
         "price",
+        "stock_quantity",
         "external_id",
         "canonical_text",
     ):
@@ -282,7 +303,7 @@ def update_product(product_id: UUID, payload: ProductUpdate, db: DBSession, _: A
             category = db.get(Category, product.category_id) if product.category_id else None
             category_name = category.name if category else ""
             product.canonical_text = build_canonical_text(product, category_name)
-        regenerate_product_embeddings(product, db)
+        regenerate_product_embeddings(product, db, include_images=payload.images is not None)
         db.commit()
     except Exception as exc:
         db.rollback()

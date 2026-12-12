@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -34,6 +35,7 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "external_id",
             unique=True,
         ),
+        CheckConstraint("stock_quantity >= 0", name="ck_products_stock_nonnegative"),
     )
 
     name: Mapped[str] = mapped_column(
@@ -67,6 +69,12 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     price: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2),
         nullable=True,
+    )
+
+    stock_quantity: Mapped[int] = mapped_column(
+        Integer,
+        default=20,
+        nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
