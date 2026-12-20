@@ -734,7 +734,7 @@ async function loadProducts(resetOffset = false) {
 
 
 
-      // Cập nhật Banner thông báo tìm kiếm AI
+      // Cập nhật Banner thông báo kết quả tìm kiếm (giao diện thân thiện với khách hàng)
 
       const banner = $("ai-active-banner");
 
@@ -746,8 +746,7 @@ async function loadProducts(resetOffset = false) {
 
         banner.classList.remove("hidden");
 
-        const currentMinSim = CONFIG.AI_MIN_SIMILARITY;
-        if (bannerBadge) bannerBadge.textContent = `Semantic AI (SigLIP 2) • ≥ ${(currentMinSim * 100).toFixed(0)}%`;
+        if (bannerBadge) bannerBadge.textContent = "Tìm kiếm sản phẩm";
 
         let intentParts = [];
 
@@ -757,11 +756,11 @@ async function loadProducts(resetOffset = false) {
 
         if (data.inferred_brand) intentParts.push(`thương hiệu <strong>${data.inferred_brand.toUpperCase()}</strong>`);
 
-        const intentStr = intentParts.length ? ` · Nhận diện: ${intentParts.join(", ")}` : "";
+        const intentStr = intentParts.length ? ` · Gợi ý theo ${intentParts.join(", ")}` : "";
 
         if (bannerText) {
 
-          bannerText.innerHTML = `Tìm kiếm ngữ nghĩa: <strong>"${data.query}"</strong> (${(data.results || []).length} sản phẩm)${intentStr}`;
+          bannerText.innerHTML = `Kết quả cho: <strong>"${data.query}"</strong> (${(data.results || []).length} sản phẩm)${intentStr}`;
 
         }
 
@@ -1194,7 +1193,7 @@ function renderAiResults() {
 
 
 
-  $("result-count").textContent = `${items.length} sản phẩm tương đồng (AI)`;
+  $("result-count").textContent = `${items.length} sản phẩm phù hợp`;
 
   $("empty-state").classList.toggle("hidden", items.length > 0);
 
@@ -1274,21 +1273,7 @@ function renderAiResults() {
 
         <div class="card-info">
 
-          <div class="ai-score-badge">
-
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-
-              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
-
-            </svg>
-
-            Độ tương đồng: ${scorePct}%
-
-          </div>
-
-
-
-          <span class="card-label">${item.category_name || "Thời trang nam"}</span>
+          <span class="card-label">${item.category_name || "Thời trang"}</span>
 
           <h3 onclick="openDetailModal('${item.product_id}')">${item.name}</h3>
 
@@ -1472,52 +1457,317 @@ function goToPage(page) {
 
 
 
-function setupSearchInput() {
+const SEARCH_AUTOCOMPLETE_PHRASES = [
+  // Tiếng Việt
+  { text: "áo thun", en: "tshirt", note: "T-Shirt" },
+  { text: "áo thun nam", en: "tshirt men", note: "" },
+  { text: "áo thun nữ", en: "tshirt women", note: "" },
+  { text: "áo thun đen", en: "tshirt black", note: "" },
+  { text: "áo thun trắng", en: "tshirt white", note: "" },
+  { text: "áo polo", en: "polo", note: "Polo Shirt" },
+  { text: "áo polo nam", en: "polo men", note: "" },
+  { text: "áo polo trắng", en: "polo white", note: "" },
+  { text: "áo khoác", en: "jacket", note: "Jacket" },
+  { text: "áo khoác nam", en: "jacket men", note: "" },
+  { text: "áo khoác thể thao", en: "jacket sports", note: "" },
+  { text: "áo nỉ", en: "sweatshirt", note: "Sweatshirt" },
+  { text: "áo nỉ hoodie", en: "hoodie", note: "Hoodie" },
+  { text: "áo nỉ nam", en: "sweatshirt men", note: "" },
+  { text: "áo nỉ nữ", en: "sweatshirt women", note: "" },
+  { text: "áo sơ mi", en: "shirt", note: "Shirt" },
+  { text: "áo sơ mi nam", en: "shirt men", note: "" },
+  { text: "giày thể thao", en: "sports shoes", note: "Sneaker" },
+  { text: "giày sneaker", en: "sneaker", note: "Sneaker" },
+  { text: "giày chạy bộ", en: "running shoes", note: "Running" },
+  { text: "giày nam", en: "shoes men", note: "" },
+  { text: "giày nữ", en: "shoes women", note: "" },
+  { text: "dép quai hậu", en: "sandals", note: "Sandals" },
+  { text: "dép crocs", en: "crocs", note: "Crocs" },
+  { text: "quần short", en: "shorts", note: "Shorts" },
+  { text: "quần dài", en: "trousers", note: "Trousers" },
+  { text: "váy nữ", en: "dress", note: "Dress" },
+  // English
+  { text: "t-shirt", en: "tshirt", note: "Áo thun" },
+  { text: "t-shirt men", en: "tshirt men", note: "" },
+  { text: "t-shirt white", en: "tshirt white", note: "" },
+  { text: "t-shirt black", en: "tshirt black", note: "" },
+  { text: "polo shirt", en: "polo", note: "Áo polo" },
+  { text: "hoodie", en: "hoodie", note: "Áo hoodie" },
+  { text: "sweatshirt", en: "sweatshirt", note: "Áo nỉ" },
+  { text: "jacket", en: "jacket", note: "Áo khoác" },
+  { text: "sneaker", en: "sneaker", note: "Giày sneaker" },
+  { text: "sports shoes", en: "sports shoes", note: "Giày thể thao" },
+  { text: "sandals", en: "sandals", note: "Dép quai hậu" },
+  { text: "trousers", en: "trousers", note: "Quần dài" },
+  { text: "shorts", en: "shorts", note: "Quần short" },
+  { text: "nike", en: "nike", note: "Thương hiệu" },
+  { text: "puma", en: "puma", note: "Thương hiệu" },
+  { text: "adidas", en: "adidas", note: "Thương hiệu" },
+  { text: "crocs", en: "crocs", note: "Thương hiệu" },
+];
 
+const VI_TO_EN_PRODUCT_TERMS = [
+  ["áo thun", "tshirt"],
+  ["áo phông", "tshirt"],
+  ["áo polo", "polo"],
+  ["áo khoác", "jacket"],
+  ["áo nỉ", "sweatshirt"],
+  ["áo sơ mi", "shirt"],
+  ["giày thể thao", "sports shoes"],
+  ["giày chạy bộ", "running"],
+  ["giày", "shoes"],
+  ["dép", "sandals"],
+  ["quần short", "shorts"],
+  ["quần dài", "trousers"],
+  ["váy", "dress"],
+  ["nam", "men"],
+  ["nữ", "women"],
+  ["đen", "black"],
+  ["trắng", "white"],
+  ["xanh", "blue"],
+  ["đỏ", "red"],
+];
+
+function _normalizeViSearch(str) {
+  return String(str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function _toCatalogSearchQuery(rawQuery) {
+  let q = _normalizeViSearch(rawQuery);
+  for (const [vi, en] of VI_TO_EN_PRODUCT_TERMS) {
+    const normVi = _normalizeViSearch(vi);
+    if (q.includes(normVi)) {
+      q = q.replace(normVi, en);
+    }
+  }
+  return q.trim();
+}
+
+function _formatGoogleSuggestionHtml(suggestionText, rawQuery) {
+  const normSug = _normalizeViSearch(suggestionText);
+  const normQ = _normalizeViSearch(rawQuery);
+  if (normQ && normSug.startsWith(normQ) && suggestionText.length >= rawQuery.trim().length) {
+    const typedLen = rawQuery.trim().length;
+    const prefix = suggestionText.slice(0, typedLen);
+    const suffix = suggestionText.slice(typedLen);
+    return `<span class="ss-typed">${orderHistoryEscape(prefix)}</span><strong class="ss-completion">${orderHistoryEscape(suffix)}</strong>`;
+  }
+  return `<strong class="ss-completion">${orderHistoryEscape(suggestionText)}</strong>`;
+}
+
+let _suggestTimer = null;
+let _suggestAbort = null;
+let _suggestActiveIdx = -1;
+
+function hideSearchSuggestions() {
+  const box = $("search-suggestions");
+  if (box) box.classList.add("hidden");
+  _suggestActiveIdx = -1;
+}
+
+function selectSearchSuggestion(keyword) {
   const input = $("main-search-input");
+  if (input) input.value = keyword;
+  hideSearchSuggestions();
+  executeSearch();
+}
 
-  if (input) {
-
-    // 1. Xóa bỏ hoàn toàn thuộc tính và property oninput
-
-    input.oninput = null;
-
-    input.removeAttribute("oninput");
-
-
-
-    // 2. Chặn toàn bộ sự kiện input ở capture phase để không gọi tìm kiếm khi đang gõ phím
-
-    input.addEventListener("input", e => {
-
-      e.stopImmediatePropagation();
-
-    }, true);
-
-
-
-    // 3. Chỉ kích hoạt tìm kiếm khi người dùng nhấn Enter (bỏ qua IME composition tiếng Việt)
-
-    input.onkeydown = function (e) {
-
-      if (e.isComposing || e.keyCode === 229) {
-
-        return;
-
-      }
-
-      if (e.key === "Enter" || e.keyCode === 13 || e.which === 13) {
-
-        e.preventDefault();
-
-        executeSearch();
-
-      }
-
-    };
-
+async function updateSearchSuggestions(rawVal) {
+  const box = $("search-suggestions");
+  if (!box) return;
+  const query = (rawVal || "").trim();
+  if (!query) {
+    hideSearchSuggestions();
+    return;
   }
 
+  const normQ = _normalizeViSearch(query);
+  const qTokens = normQ.split(" ").filter(Boolean);
+
+  // 1. Gợi ý theo đúng tiền tố người dùng đang gõ (kiểu Google Autocomplete)
+  const catPhrases = (appState.categories || [])
+    .filter(c => c?.name)
+    .map(c => ({ text: c.name.toLowerCase(), en: c.name.toLowerCase(), note: "Danh mục" }));
+
+  const allCandidates = [...SEARCH_AUTOCOMPLETE_PHRASES, ...catPhrases];
+
+  const scored = [];
+  const seen = new Set();
+  for (const item of allCandidates) {
+    const normText = _normalizeViSearch(item.text);
+    const normNote = _normalizeViSearch(item.note || "");
+    if (seen.has(normText)) continue;
+
+    // Mọi từ người dùng đã gõ đều phải khớp trong gợi ý
+    const words = normText.split(" ");
+    const allTokensMatch = qTokens.every((tok, idx) => {
+      if (idx === qTokens.length - 1) {
+        return words.some(w => w.startsWith(tok)) || normText.includes(tok);
+      }
+      return words.some(w => w === tok || w.startsWith(tok));
+    });
+    if (!allTokensMatch) continue;
+
+    let rank = 0;
+    if (normText === normQ) rank = 100;
+    else if (normText.startsWith(normQ)) rank = 90;
+    else if (words.some(w => w.startsWith(qTokens[0]))) rank = 60;
+    else rank = 30;
+
+    // Nếu người dùng gõ nhiều từ (vd "áo nỉ"), ưu tiên tuyệt đối gợi ý bắt đầu bằng cụm đó
+    if (qTokens.length > 1 && !normText.startsWith(normQ) && !normNote.startsWith(normQ)) {
+      continue;
+    }
+
+    seen.add(normText);
+    scored.push({ ...item, rank });
+  }
+
+  scored.sort((a, b) => b.rank - a.rank || a.text.length - b.text.length);
+
+  // Nếu người dùng gõ cụm cụ thể mà chưa có biến thể, gợi ý mở rộng tự nhiên như Google (nam / nữ / đen / trắng)
+  const topKeywords = scored.slice(0, 6);
+  if (topKeywords.length > 0 && topKeywords.length < 4 && qTokens.length >= 2) {
+    const base = query.trim().toLowerCase();
+    const isVi = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]|^(ao|quan|giay|dep|vay)\b/i.test(normQ);
+    const suffixes = isVi ? ["nam", "nữ", "đen", "trắng"] : ["men", "women", "black", "white"];
+    for (const suf of suffixes) {
+      const candidate = `${base} ${suf}`;
+      const normCand = _normalizeViSearch(candidate);
+      if (!seen.has(normCand)) {
+        seen.add(normCand);
+        topKeywords.push({ text: candidate, note: "" });
+      }
+      if (topKeywords.length >= 5) break;
+    }
+  }
+
+  // 2. Gợi ý sản phẩm thật từ DB (hỗ trợ dịch từ khóa Việt -> Anh để khớp tên SP)
+  let matchedProducts = [];
+  const catalogQuery = _toCatalogSearchQuery(query) || query;
+  try {
+    if (_suggestAbort) _suggestAbort.abort();
+    _suggestAbort = new AbortController();
+    const res = await fetch(`${CONFIG.API_V1_URL}/products?q=${encodeURIComponent(catalogQuery)}&limit=5`, {
+      signal: _suggestAbort.signal
+    });
+    if (res.ok) {
+      const data = await res.json();
+      matchedProducts = data.items || [];
+    }
+  } catch (err) {
+    if (err.name === "AbortError") return;
+  }
+
+  if (!topKeywords.length && !matchedProducts.length) {
+    hideSearchSuggestions();
+    return;
+  }
+
+  let html = "";
+  if (topKeywords.length) {
+    html += topKeywords.map(item => `
+      <button type="button" class="ss-keyword-item" data-keyword="${orderHistoryEscape(item.text)}" onclick="selectSearchSuggestion('${orderHistoryEscape(item.text).replace(/'/g, "\\'")}')">
+        <svg class="ss-keyword-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span class="ss-keyword-text">${_formatGoogleSuggestionHtml(item.text, query)}</span>
+        ${item.note ? `<span class="ss-keyword-sub">${orderHistoryEscape(item.note)}</span>` : ""}
+      </button>
+    `).join("");
+  }
+
+  if (matchedProducts.length) {
+    html += `<div class="ss-section-label">Sản phẩm liên quan</div>`;
+    html += matchedProducts.map(p => {
+      const rawImg = p.images?.[0]?.image_web_url || p.images?.[0]?.image_url || p.primary_image_url || "";
+      const imgUrl = rawImg ? resolveImageUrl(rawImg) : CONFIG.PLACEHOLDER_IMAGE;
+      const catName = p.category?.name || p.category_name || "Thời trang";
+      return `
+        <button type="button" class="ss-product-item" onclick="hideSearchSuggestions(); openDetailModal('${p.id}')">
+          <img src="${imgUrl}" alt="${orderHistoryEscape(p.name || '')}" onerror="this.onerror=null;this.src='${CONFIG.PLACEHOLDER_IMAGE}';">
+          <div class="ss-product-info">
+            <span class="ss-product-name">${orderHistoryEscape(p.name || '')}</span>
+            <span class="ss-product-meta">${orderHistoryEscape(catName)}${p.color ? ` · ${orderHistoryEscape(p.color)}` : ''}</span>
+          </div>
+          <span class="ss-product-price">${formatProductPrice(p.price)}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  box.innerHTML = html;
+  box.classList.remove("hidden");
+  _suggestActiveIdx = -1;
+}
+
+function setupSearchInput() {
+  const input = $("main-search-input");
+  if (!input) return;
+
+  input.addEventListener("input", () => {
+    clearTimeout(_suggestTimer);
+    const val = input.value;
+    if (!val.trim()) {
+      hideSearchSuggestions();
+      return;
+    }
+    _suggestTimer = setTimeout(() => updateSearchSuggestions(val), 180);
+  });
+
+  input.addEventListener("focus", () => {
+    if (input.value.trim()) {
+      updateSearchSuggestions(input.value);
+    }
+  });
+
+  input.onkeydown = function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
+
+    const box = $("search-suggestions");
+    const items = box && !box.classList.contains("hidden")
+      ? [...box.querySelectorAll(".ss-keyword-item, .ss-product-item")]
+      : [];
+
+    if (e.key === "ArrowDown" && items.length) {
+      e.preventDefault();
+      _suggestActiveIdx = (_suggestActiveIdx + 1) % items.length;
+      items.forEach((el, idx) => el.classList.toggle("active", idx === _suggestActiveIdx));
+      return;
+    }
+    if (e.key === "ArrowUp" && items.length) {
+      e.preventDefault();
+      _suggestActiveIdx = (_suggestActiveIdx - 1 + items.length) % items.length;
+      items.forEach((el, idx) => el.classList.toggle("active", idx === _suggestActiveIdx));
+      return;
+    }
+    if (e.key === "Escape") {
+      hideSearchSuggestions();
+      return;
+    }
+    if (e.key === "Enter" || e.keyCode === 13 || e.which === 13) {
+      e.preventDefault();
+      if (_suggestActiveIdx >= 0 && items[_suggestActiveIdx]) {
+        items[_suggestActiveIdx].click();
+      } else {
+        hideSearchSuggestions();
+        executeSearch();
+      }
+    }
+  };
+
+  document.addEventListener("click", (ev) => {
+    const searchBar = input.closest(".search-bar");
+    if (searchBar && !searchBar.contains(ev.target)) {
+      hideSearchSuggestions();
+    }
+  });
 }
 
 
@@ -1543,15 +1793,11 @@ function handleSearchKeyDown(event) {
 
 
 function executeSearch() {
-
+  hideSearchSuggestions();
   const input = $("main-search-input");
-
   const val = input ? input.value : "";
-
   handleSearch(val);
-
   scrollToResults();
-
 }
 
 
@@ -2181,7 +2427,7 @@ async function executeAiSearch() {
 
   btn.disabled = true;
 
-  btnText.innerHTML = `<span class="spinner" style="margin-right:8px; vertical-align:middle;"></span> AI SigLIP đang tìm kiếm...`;
+  btnText.innerHTML = `<span class="spinner" style="margin-right:8px; vertical-align:middle;"></span> Đang tìm sản phẩm phù hợp...`;
 
 
 
@@ -2230,8 +2476,12 @@ async function executeAiSearch() {
 
     } else {
 
-      // Mục 3.1: POST /api/v1/search/image?top_k=40 (Visual Search thuần ảnh)
+      // Visual Search thuần ảnh (đồng bộ bộ lọc nếu đang chọn)
       url = `${CONFIG.API_V1_URL}/search/image?top_k=40`;
+      if (appState.minPrice != null) url += `&min_price=${appState.minPrice}`;
+      if (appState.maxPrice != null) url += `&max_price=${appState.maxPrice}`;
+      if (appState.gender) url += `&gender=${encodeURIComponent(appState.gender)}`;
+      if (appState.categoryId) url += `&category_id=${encodeURIComponent(appState.categoryId)}`;
 
     }
 
@@ -2296,17 +2546,13 @@ async function executeAiSearch() {
 
       banner.classList.remove("hidden");
 
-      const curSim = CONFIG.AI_MIN_SIMILARITY;
-      const imgPercent = Math.round((typeof appState.aiWeight === "number" ? appState.aiWeight : 0.5) * 100);
-      const txtPercent = 100 - imgPercent;
-
       bannerBadge.textContent = appState.aiSearchMode === "multimodal"
-        ? `Multimodal AI (${imgPercent}% Ảnh — ${txtPercent}% Chữ)`
-        : `Visual AI (≥ ${(curSim * 100).toFixed(0)}%)`;
+        ? "Tìm theo ảnh & mô tả"
+        : "Tìm bằng hình ảnh";
 
       bannerText.innerHTML = appState.aiSearchMode === "multimodal"
-        ? `Kết quả tìm kiếm đa phương thức [${imgPercent}% Ảnh / ${txtPercent}% Chữ] cho: <strong>"${appState.aiMeta.query}"</strong> (${appState.aiResults.length} sản phẩm tương đồng)`
-        : `Tìm thấy <strong>${appState.aiResults.length} sản phẩm tương đồng</strong> qua vector đặc trưng ảnh`;
+        ? `Kết quả cho: <strong>"${orderHistoryEscape(appState.aiMeta.query)}"</strong> (${appState.aiResults.length} sản phẩm phù hợp)`
+        : `Tìm thấy <strong>${appState.aiResults.length} sản phẩm tương tự</strong> theo hình ảnh đã chọn`;
 
     }
 
@@ -2431,42 +2677,51 @@ async function simulatePresetSearch(cat) {
 
 
 
-function findSimilarProducts(productId) {
+async function findSimilarProducts(productId) {
+  const known =
+    appState.products.find(x => x.id === productId) ||
+    (appState.aiResults || []).find(x => x.product_id === productId || x.id === productId) ||
+    (typeof adminState !== "undefined" ? (adminState.products || []).find(x => x.id === productId) : null);
 
-  const p = appState.products.find(x => x.id === productId);
+  const labelName = known?.name || "sản phẩm đã chọn";
+  showToast(`Đang tìm sản phẩm tương tự với ${labelName}...`);
 
-  if (!p) return;
+  try {
+    const res = await fetch(`${CONFIG.API_V1_URL}/search/similar/${encodeURIComponent(productId)}?top_k=24`);
+    if (!res.ok) throw new Error(`Lỗi tìm sản phẩm tương tự (${res.status})`);
+    const data = await res.json();
 
-  const primaryImg = p.images?.find(i => i.is_primary) || p.images?.[0];
+    appState.rawAiResults = [...(data.results || [])];
+    appState.aiResults = [...appState.rawAiResults];
+    appState.activeMode = "ai";
+    appState.aiSearchMode = "visual";
+    appState.aiMeta = {
+      type: "similar",
+      query: labelName,
+      total: appState.aiResults.length,
+    };
 
-  const url = resolveImageUrl(primaryImg?.image_url);
+    const banner = $("ai-active-banner");
+    const bannerBadge = $("ai-banner-badge");
+    const bannerText = $("ai-banner-text");
+    if (banner) {
+      banner.classList.remove("hidden");
+      if (bannerBadge) bannerBadge.textContent = "Sản phẩm tương tự";
+      if (bannerText) {
+        bannerText.innerHTML = `Gợi ý tương tự cho: <strong>"${orderHistoryEscape(labelName)}"</strong> (${appState.aiResults.length} sản phẩm)`;
+      }
+    }
 
-
-
-  showToast(`Đang trích xuất đặc trưng cho: ${p.name}...`);
-
-  fetch(url)
-
-    .then(r => r.blob())
-
-    .then(blob => {
-
-      const file = new File([blob], `${p.id}.jpg`, { type: "image/jpeg" });
-
-      appState.aiSelectedFile = file;
-
-      appState.aiSearchMode = "visual";
-
-      executeAiSearch();
-
-    })
-
-    .catch(() => {
-
-      filterCategory(p.category?.name?.toLowerCase().includes("giày") ? "giay" : "ao");
-
-    });
-
+    renderAiResults();
+    scrollToResults();
+  } catch (err) {
+    console.warn("findSimilarProducts error:", err);
+    if (known?.category?.name) {
+      filterCategory(known.category.name.toLowerCase().includes("giày") ? "giay" : "ao");
+    } else {
+      showToast("Không thể tải sản phẩm tương tự lúc này.", "error");
+    }
+  }
 }
 
 
@@ -3045,7 +3300,7 @@ async function openDetailModal(id) {
 
             </svg>
 
-            Xem sản phẩm tương tự (AI SigLIP)
+            Tìm sản phẩm tương tự
 
           </button>
 
@@ -5885,6 +6140,69 @@ async function adminPingBackend() {
     }
   } catch (err) {
     showToast(`🔴 Không thể kết nối Backend: ${err.message}`, 'error');
+  }
+}
+
+async function adminRunAiInspector(mode) {
+  const metaEl = document.getElementById('admin-ai-inspector-meta');
+  const gridEl = document.getElementById('admin-ai-inspector-results');
+  if (!metaEl || !gridEl) return;
+
+  metaEl.innerHTML = 'Đang chạy kiểm thử SigLIP 2...';
+  gridEl.innerHTML = '';
+
+  const t0 = performance.now();
+  try {
+    let res;
+    if (mode === 'image') {
+      const fileInput = document.getElementById('admin-ai-test-file');
+      const file = fileInput?.files?.[0];
+      if (!file) {
+        metaEl.textContent = 'Vui lòng chọn một tệp ảnh để kiểm thử.';
+        return;
+      }
+      const fd = new FormData();
+      fd.append('image', file);
+      res = await fetch(`${CONFIG.API_V1_URL}/search/image?top_k=8`, { method: 'POST', body: fd });
+      fileInput.value = '';
+    } else {
+      const q = (document.getElementById('admin-ai-test-query')?.value || '').trim();
+      if (!q) {
+        metaEl.textContent = 'Vui lòng nhập từ khóa kiểm thử.';
+        return;
+      }
+      res = await fetch(`${CONFIG.API_V1_URL}/search/text?q=${encodeURIComponent(q)}&top_k=8`);
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `Lỗi HTTP ${res.status}`);
+
+    const elapsed = Math.round(performance.now() - t0);
+    const items = data.results || [];
+    metaEl.innerHTML = `<strong>Model:</strong> google/siglip2-base-patch16-256 · <strong>Mode:</strong> ${mode === 'image' ? 'Image Search' : 'Semantic Text'} · <strong>Kết quả:</strong> ${items.length} sản phẩm · <strong>Thời gian:</strong> ${elapsed}ms`;
+
+    if (!items.length) {
+      gridEl.innerHTML = '<div style="color:#64748b;font-size:13px;">Không có sản phẩm nào vượt ngưỡng tương đồng hiện tại.</div>';
+      return;
+    }
+
+    gridEl.innerHTML = items.map(item => {
+      const pct = typeof item.score === 'number' ? (item.score * 100).toFixed(1) : '0.0';
+      const imgUrl = resolveImageUrl(item.primary_image_url);
+      return `
+        <div class="admin-ai-inspector-card">
+          <img src="${imgUrl}" alt="${orderHistoryEscape(item.name || '')}" onerror="this.onerror=null;this.src='${CONFIG.PLACEHOLDER_IMAGE}';">
+          <div class="admin-ai-inspector-badges">
+            <span class="admin-ai-sim-pill">Độ tương đồng: ${pct}%</span>
+            <span class="admin-ai-model-pill">SigLIP 2</span>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:#0f172a;">${orderHistoryEscape(item.name || '')}</div>
+          <div style="font-size:12px;color:#64748b;">${orderHistoryEscape(item.category_name || '—')} · ${formatProductPrice(item.price)}</div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    metaEl.innerHTML = `<span style="color:#dc2626;">Lỗi kiểm thử: ${orderHistoryEscape(err.message)}</span>`;
   }
 }
 

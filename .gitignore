@@ -27,3 +27,6 @@ data/raw/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Backup folders
+backups/
